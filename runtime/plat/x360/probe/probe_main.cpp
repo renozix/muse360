@@ -1,4 +1,4 @@
-// Programa de mediciones para Xbox 360 (hito M2). Ver probe.h.
+// Programa de mediciones para Xbox 360. Ver probe.h.
 //
 // Orden: primero lo que no necesita a nadie (GPU, archivos, núcleo, audio,
 // ritmo) y al final lo que pide a la persona mover el mando y pulsar. Todo

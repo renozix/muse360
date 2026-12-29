@@ -1,7 +1,7 @@
 // Dibujo: rectángulos de color y con textura, texto y lectura de píxeles.
 //
 // Es el mismo modelo que plat_gfx en plat.h (una lista de rectángulos sobre un
-// lienzo de 1280x720), para saber en M2 si xsdk sirve de base al backend de M3.
+// lienzo de 1280x720), para saber si xsdk sirve de base al backend del juego.
 #include "probe.h"
 
 #include <stdio.h>

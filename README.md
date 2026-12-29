@@ -7,7 +7,14 @@ Repositorio de trabajo para jugar en Xbox 360 la copia de Muse Dash que tengas i
 
 Motor de juego de ritmo 2D para Xbox 360 (RGH/JTAG), con un conversor que prepara en el PC las canciones de la copia de Muse Dash que tengas instalada en Steam.
 
-Estado: el conversor (hito M0) genera packs desde la copia instalada y el runtime (hito M1) los juega en PC. El juego y un programa de mediciones compilan para Xbox 360 y corren en el emulador Xenia. El programa de mediciones corrió en una consola con RGH y con sus resultados se decidió seguir con xsdk. El juego ya corrió en la consola con el pack de demostración; de M3 faltan un pack convertido y la calibración del desfase.
+Estado de este repositorio:
+
+| Pieza | Estado |
+|---|---|
+| Conversor | terminado: genera packs desde la copia instalada |
+| Runtime en PC | terminado: juega esos packs completos |
+| Prueba de la consola | hecha en una Xbox 360 con RGH; con sus mediciones se eligió xsdk |
+| Runtime en Xbox 360 | juega el pack de demostración en la consola; falta probar un pack convertido y calibrar el desfase del sonido |
 
 ## Progreso del port
 
@@ -34,7 +41,7 @@ Es el port que ejecuta el código del propio juego, desde la copia de cada usuar
 |---|---|
 | [docs/RESEARCH.md](docs/RESEARCH.md) | qué hay en la instalación, herramientas, toolchains, fuentes |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | qué se eligió y por qué |
-| [docs/MVP.md](docs/MVP.md) | hitos, criterios de terminado y riesgos |
+| [docs/MVP.md](docs/MVP.md) | etapas, criterios de terminado y riesgos |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | piezas, capa de plataforma, reglas de código |
 | [docs/PACK_FORMAT.md](docs/PACK_FORMAT.md) | formato binario del pack `.mpk` |
 | [docs/CHART_FORMAT.md](docs/CHART_FORMAT.md) | chart intermedio y cómo se obtiene cada dato |
@@ -167,7 +174,7 @@ Deja en `local\x360\` dos carpetas listas para copiar a una memoria USB o al dis
 | Carpeta | Qué es |
 |---|---|
 | `muse360` | el juego: `muse360.xex`, el pack de demostración y sus instrucciones |
-| `muse360_probe` | el programa de mediciones de M2, con sus instrucciones |
+| `muse360_probe` | el programa de mediciones, con sus instrucciones |
 
 En la consola no hay línea de órdenes: el pack y las opciones se escriben en `muse360.args`, junto al programa. Sin ese archivo se juega `demo.mpk`.
 

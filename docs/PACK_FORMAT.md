@@ -213,7 +213,7 @@ Cabecera de 16 bytes y luego los datos. Si no hay portada, la sección mide 16 b
 | 8 | u32 | tamaño de los datos: (ancho / 4) × (alto / 4) × 16 en DXT5, × 8 en DXT1 |
 | 12 | u32 | banderas: bit 0, palabras de 16 bits invertidas |
 
-Los datos son bloques DXT en orden lineal, por filas de arriba abajo y, dentro de cada fila, de izquierda a derecha. No hay mosaico (tiling) ni mipmaps adicionales. Si la GPU de la consola necesita la textura en mosaico, la reordena el runtime al cargarla; se decide en M2.
+Los datos son bloques DXT en orden lineal, por filas de arriba abajo y, dentro de cada fila, de izquierda a derecha. No hay mosaico (tiling) ni mipmaps adicionales. Si la GPU de la consola necesita la textura en mosaico, la reordena el runtime al cargarla; se decide con las pruebas en la consola.
 
 Con el bit 0 activo, los datos son los de un archivo DDS con cada par de bytes adyacentes intercambiado (bytes 0 y 1, 2 y 3, y así hasta el final). Es el orden que espera la GPU de la consola. Para obtener los bloques DXT estándar, como hace la versión de PC al cargar, se vuelve a intercambiar cada par.
 

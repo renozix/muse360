@@ -41,7 +41,7 @@ Riesgos aceptados:
 - No tiene XMA: el audio se transmite como PCM o se decodifica por software.
 - Xenia puede no mostrar sus gráficos; la consola decide.
 
-Mitigación: todo acceso a gráficos, audio, entrada, archivos y tiempo pasa por `plat_*`. Si xsdk falla en el hito M2, se escribe un backend para XDK sin tocar el gameplay. Para no cerrar esa puerta, el núcleo usa un C++ conservador (sin `enum class`, sin inicialización con llaves, sin `snprintf`).
+Mitigación: todo acceso a gráficos, audio, entrada, archivos y tiempo pasa por `plat_*`. Si xsdk falla en la prueba de la consola, se escribe un backend para XDK sin tocar el gameplay. Para no cerrar esa puerta, el núcleo usa un C++ conservador (sin `enum class`, sin inicialización con llaves, sin `snprintf`).
 
 libxenon queda descartado: sin XAM ni guardado, y los ports recientes lo abandonaron.
 
@@ -70,7 +70,7 @@ libxenon queda descartado: sin XAM ni guardado, y los ports recientes lo abandon
 - La consola no descomprime bundles ni interpreta JSON.
 - La versión de PC lee los mismos archivos e intercambia bytes al cargar. Así se prueba el formato real sin consola.
 - Texturas en DXT1/DXT5, ya con el orden de bytes de la consola.
-- El pack guarda todas las clases de nota (también largas, de machacar, obstáculos y objetos). El runtime las juega todas desde M1, con las reglas de [GAMEPLAY.md](GAMEPLAY.md); un tipo de nota que no conoce no impide leer el pack.
+- El pack guarda todas las clases de nota (también largas, de machacar, obstáculos y objetos). El runtime las juega todas, con las reglas de [GAMEPLAY.md](GAMEPLAY.md); un tipo de nota que no conoce no impide leer el pack.
 - El detalle está en [PACK_FORMAT.md](PACK_FORMAT.md).
 
 ## 7. Animación esquelética
@@ -92,13 +92,13 @@ Orden de confianza, de menor a mayor:
 
 ## 9. Runtime en PC
 
-Tomadas en M1:
+Tomadas al escribir el runtime de PC:
 
 - **Backend de PC con Win32, Direct3D 11, XAudio2 y XInput.** Todo viene en el SDK de Windows: no hay que descargar SDL3 ni mantener otra dependencia. El backend de consola será otro archivo detrás de la misma `plat.h`.
 - **Un segundo backend sin ventana (`plat/null`).** Simula el reloj y el dispositivo de audio, así que una canción entera se juzga en 0,2 s y el resultado no depende del equipo. Las pruebas y las pasadas sobre todos los charts usan este.
 - **Reglas de juego propias**, en [GAMEPLAY.md](GAMEPLAY.md). Un obstáculo del carril base se salta con el botón alto, los objetos piden pulsación y una nota larga cubre las notas de su botón.
 - **El autoplay pulsa botones.** Pasa por el mismo juicio que un mando, así que prueba las reglas en lugar de saltárselas.
-- **PCM entero en memoria en M1.** Unos 23 MB por cada 2 minutos. La lectura en flujo se hace en M3, donde importa.
+- **PCM entero en memoria en el PC.** Unos 23 MB por cada 2 minutos. La lectura en flujo se hace en la consola, donde importa.
 - **Compilación con CMake y Ninja de Visual Studio**, localizados con `vswhere`. `tools/build_runtime.ps1` lo hace todo y deja la salida en `local/build`.
 - **Pruebas del runtime en `tests/runtime`**, con un escritor de packs en C++ independiente del conversor: si el conversor y el cargador se equivocan igual, este tercero lo delata.
 
@@ -133,6 +133,6 @@ Tomada el 2026-12-25, con la evidencia de `RESEARCH.md`, sección 13:
 
 | Tema | Quién decide | Cuándo |
 |---|---|---|
-| Modelo de consola y televisor, para anotarlos junto a las mediciones | mantenedor | con la segunda pasada de M2 |
-| Varias dificultades en un mismo pack, para no repetir el audio | se decide en M4 | hoy cada dificultad es un pack con su copia del PCM |
-| Qué hacen los tipos de nota 51 a 54 (38 entradas en todo el juego) | se decide en M5 | hoy son eventos `EFFECT` |
+| Modelo de consola y televisor, para anotarlos junto a las mediciones | mantenedor | con la segunda pasada del programa de mediciones |
+| Varias dificultades en un mismo pack, para no repetir el audio | se decide con la lista de packs | hoy cada dificultad es un pack con su copia del PCM |
+| Qué hacen los tipos de nota 51 a 54 (38 entradas en todo el juego) | se decide con los eventos del chart | hoy son eventos `EFFECT` |

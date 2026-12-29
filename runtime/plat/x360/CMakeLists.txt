@@ -1,4 +1,4 @@
-# Muse360 para Xbox 360: el juego y el programa de mediciones de M2. Se compila
+# Muse360 para Xbox 360: el juego y el programa de mediciones. Se compila
 # en Linux con el toolchain de xsdk; tools/build_x360.ps1 lo hace desde Windows a
 # través de WSL:
 #   cmake -S runtime/plat/x360 -B <carpeta> -G Ninja \

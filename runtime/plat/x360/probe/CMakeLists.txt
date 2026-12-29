@@ -1,4 +1,4 @@
-# Programa de mediciones para Xbox 360 (hito M2). Lo incluye ../CMakeLists.txt,
+# Programa de mediciones para Xbox 360. Lo incluye ../CMakeLists.txt,
 # que define el núcleo (muse_core), el decodificador (muse_dxt) y MUSE_XSDK_COMMIT.
 add_executable(muse360_probe
 	probe_main.cpp
