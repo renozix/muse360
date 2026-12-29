@@ -1,0 +1,7 @@
+# Todo archivo de texto se guarda y se extrae con fin de línea LF, también en
+# Windows. Git para Windows trae core.autocrlf=true: sin esta regla extrae el
+# código con CRLF y tests/runtime/test_core_rules.py lo rechaza.
+* text=auto eol=lf
+
+# Los scripts de shell corren en Linux: siempre con fin de línea LF.
+*.sh text eol=lf

@@ -1,0 +1,33 @@
+name: Fallo
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: dropdown
+    attributes:
+      label: Parte
+      options: [Conversor, Runtime en PC, Runtime en Xbox 360, Censo, Documentación, Otra]
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Qué pasa y qué esperabas
+      description: No adjuntes archivos del juego ni packs generados a partir de él.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Pasos para repetirlo
+      description: Si puedes, con el pack que genera el subcomando demo.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Commit y entorno
+      placeholder: "commit abc1234, Windows 11 / Xenia Canary / consola RGH con Aurora"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Registro
+      description: Quita antes las rutas y los datos personales.
+      render: text

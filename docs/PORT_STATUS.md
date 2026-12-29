@@ -1,0 +1,23 @@
+# Estado del port directo
+
+Actualizado el 2026-12-29. El método y las mediciones están en [RESEARCH.md](RESEARCH.md), secciones 9 a 13, y las decisiones en [DECISIONS.md](DECISIONS.md), sección 10.
+
+El port ejecuta en la Xbox 360 el código de una compilación del juego de diciembre de 2021, a partir de la copia de cada usuario, sobre un motor nativo escrito de nuevo. **Ese motor y las herramientas de conversión todavía no están en este repositorio**: antes hay que separarlos de los archivos que se generan a partir del juego y de Unity.
+
+Los porcentajes son una estimación del trabajo hecho en cada parte, no una medición.
+
+| Parte | Hecho | Qué falta |
+|---|---|---|
+| Código del juego convertido a PowerPC | 98 % | nada conocido que impida jugar |
+| Motor: objetos, escenas, guiones y memoria | 95 % | pausas del recolector durante las cargas |
+| Dibujo, animación, partículas e interfaz | 90 % | confirmar en la consola los últimos arreglos |
+| Sonido | 90 % | calibrar el desfase entre audio e imagen |
+| Mandos, perfil y partidas | 90 % | desconexión del perfil a mitad de una partida |
+| Canciones gratuitas | 84 % | 27 de los 172 charts están en dos álbumes que el juego entrega por red |
+| Fluidez | 80 % | confirmar en la consola la lista de canciones a 60 fps |
+| Tiempos de carga | 55 % | entrar a una canción tarda de 2 a 7 s y volver a la lista, unos 6 s |
+| Pruebas en la consola | 65 % | recorrer todas las canciones y sesiones más largas |
+
+En conjunto, alrededor del 85 %.
+
+Medido en una consola con RGH el 2026-12-26: unos 50 minutos de juego, once partidas a 59 fotogramas por segundo y ningún cierre. La lista de canciones iba a 30; el arreglo solo se ha visto en el emulador, que no permite medirlo.

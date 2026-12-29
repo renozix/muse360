@@ -1,0 +1,53 @@
+# Salidas locales y datos derivados de juegos: nunca se versionan.
+# El pack de demostración tampoco: lo genera el subcomando `demo` en local/demo.
+local/
+packs/
+*.mpk
+*.chart.json
+*.bundle
+*.assets
+*.resS
+*.resource
+*.skel
+*.atlas
+*.fsb
+*.xex
+*.xbe
+*.iso
+*.elf
+
+# Audio e imagen: el contenido de prueba se genera por código
+*.wav
+*.ogg
+*.mp3
+*.xma
+*.dds
+
+# Configuración local
+.env
+.env.*
+muse360.cfg
+muse360.args
+*.bmp
+
+# Compilación
+build/
+out/
+*.o
+*.obj
+*.a
+*.lib
+*.pdb
+*.map
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Editores
+.vs/
+.vscode/
+.idea/

@@ -1,0 +1,46 @@
+Muse360 para Xbox 360
+======================
+
+Hace falta una consola con RGH o JTAG y un panel como Aurora o FreeStyle Dash.
+
+1. Copia esta carpeta entera a una memoria USB en FAT32 o al disco de la consola.
+2. En el panel, abre el explorador de archivos, entra en la carpeta y lanza
+   muse360.xex.
+3. START empieza la partida. A, X o LB pulsan el carril BASE (la columna
+   izquierda); B, Y o RB el carril ALTO (la columna derecha). BACK abandona la
+   partida y, desde la pantalla inicial o la de resultados, vuelve al panel.
+
+Qué canción se juega
+--------------------
+Sin más, se juega demo.mpk. Para otro pack, cópialo a esta carpeta y crea junto
+al programa un archivo de texto llamado muse360.args con su nombre. Guárdalo
+como UTF-8 o ANSI (el Bloc de notas vale; "echo ... >" de PowerShell no, que
+escribe UTF-16). Por ejemplo:
+
+    mi_cancion.mpk
+
+En ese archivo valen las mismas opciones que en PC, separadas por espacios:
+
+    mi_cancion.mpk --autoplay
+    mi_cancion.mpk --audio-offset-ms 20
+
+Ajuste de sincronía
+-------------------
+El desfase de audio se cambia con izquierda y derecha de la cruceta, y el de
+imagen con arriba y abajo, en pasos de 5 ms. Se guardan en muse360.cfg, junto
+al programa, al llegar a la pantalla de resultados y al salir con BACK. Si
+sales con el botón Guía o apagas la consola a media canción, no se guardan.
+
+muse360.cfg es un archivo de texto con dos líneas, por ejemplo:
+
+    audio_offset_ms=85
+    video_offset_ms=0
+
+Si el programa de mediciones dio una cifra de "sonido menos imagen", ponla
+redondeada como audio_offset_ms: es un buen punto de partida. Si las notas
+llegan antes o después de la música, corrígelo con la cruceta.
+
+Si algo sale mal
+----------------
+El programa escribe muse360.log junto a muse360.xex. Si la memoria está llena
+o protegida, lo deja en el disco duro de la consola. Ese archivo dice qué falló.

@@ -1,0 +1,80 @@
+MUSE360 - PRUEBA DE PLATAFORMA (hito M2)
+==========================================
+
+Qué es
+------
+Un programa para Xbox 360 con RGH o JTAG que mide lo que el juego necesita
+saber de la consola: audio, mando, lectura de archivos y refresco de pantalla.
+No modifica nada en la consola. Solo escribe un archivo de registro junto al
+programa.
+
+Archivos de esta carpeta
+------------------------
+  muse360_probe.xex   el programa
+  demo.mpk             pack de demostración (contenido original, generado)
+  LEEME.txt            este archivo
+
+Cómo ejecutarlo
+---------------
+1. Copia la carpeta entera "muse360_probe", con sus tres archivos, a una
+   memoria USB con formato FAT32. Vale cualquier sitio; por ejemplo, la raíz.
+   Si falta demo.mpk el programa lo avisa en pantalla y no mide la lectura.
+2. Conecta la memoria a la consola. Enciende un solo mando.
+3. En Aurora (o FreeStyle Dash, o XeXMenu) abre el explorador de archivos,
+   entra en la memoria USB y ejecuta muse360_probe.xex.
+4. Lee antes todos los pasos: la pantalla inicial empieza sola al cabo de un
+   minuto. Sigue lo que pide la pantalla. Dura unos dos minutos:
+   - Pantalla inicial: pulsa A para empezar (BACK sale sin medir). Muestra
+     dónde se escribe el registro.
+     No abras la Guía durante las mediciones: las estropea. Con salida
+     entrelazada (1080i, 480i) la Guía se abre pero no se ve.
+   - Audio: suena un tono grave en tres tramos de unos 4 segundos, con un
+     corte entre ellos. No hay que hacer nada.
+     Si oyes cortes o chasquidos, anótalo.
+   - Ritmo: unos 20 segundos; primero solo un contador, después bloques.
+     No hay que hacer nada.
+   - Mando 1 de 2: no toques el mando.
+   - Mando 2 de 2: gira la palanca izquierda en círculos sin parar.
+   - Sincronía 1 de 2: pulsa A cada vez que OIGAS un clic (24 clics).
+     Mejor sin mirar la pantalla.
+   - Sincronía 2 de 2: pulsa A cada vez que la pantalla DESTELLE (24 veces).
+     B salta cualquiera de las dos.
+5. La pantalla final dice si se midieron el mando y la sincronía, y la ruta
+   del registro. Si pone SIN MEDIR y puedes, sal y repite la prueba.
+   Pulsa BACK para salir. Importante: sal con BACK y no con el botón Guía;
+   si la Guía está abierta, ciérrala antes. Si no, el registro puede quedar
+   incompleto.
+6. Apaga o vuelve al panel, lleva la memoria al PC y copia de vuelta el
+   archivo muse360_probe.log que apareció junto al programa. Si la pantalla
+   mostraba una ruta que empieza por \Device\Harddisk, el registro no cupo en
+   la memoria y está en el disco duro de la consola: cópialo desde allí.
+
+Notas para que las medidas valgan
+---------------------------------
+- Usa el televisor y el sonido con los que vas a jugar. El modo Juego del
+  televisor cambia mucho el resultado; anota si estaba activado.
+- Si el sonido sale por un receptor, barra o auriculares inalámbricos,
+  anótalo: añaden retraso.
+- En la prueba de sincronía no intentes compensar: pulsa cuando lo percibas.
+- Anota el modelo de consola (Fat, Slim o E) y cómo va conectado el vídeo
+  (HDMI, componentes) y el mando (cable o inalámbrico).
+
+Segunda pasada opcional: disco duro
+-----------------------------------
+Para medir también la lectura desde el disco duro, copia la carpeta al disco
+de la consola con el explorador de Aurora (por ejemplo a Hdd1:\Apps) y ejecuta
+el programa desde allí. Puedes saltar las fases de sincronía con B. El
+registro queda en esa carpeta del disco; cópialo a la memoria USB con otro
+nombre (por ejemplo muse360_probe_hdd.log) para no pisar el primero.
+
+Si algo sale mal
+----------------
+- El programa no arranca en absoluto: prueba el de la carpeta xsdk_hello
+  (hello.xex), que es el ejemplo más simple del SDK. Muestra un color que
+  cambia con las palancas y sale con BACK. Dime si ese sí arranca.
+- Pantalla "NO SE PUEDE ESCRIBIR EL REGISTRO": la memoria está llena o
+  protegida. Libera espacio o usa otra.
+- Pantalla negra o vuelta al panel: copia igualmente muse360_probe.log si
+  existe; dice hasta dónde llegó.
+- No aparece ningún .log: la memoria puede estar protegida contra escritura
+  o el programa no llegó a arrancar. Dímelo tal cual.
