@@ -16,6 +16,11 @@ packs/
 *.iso
 *.elf
 
+# Generado en cada equipo para compilar el motor del port
+muse_*.gen.h
+muse_*.gen.cpp
+shaders.bin
+
 # Audio e imagen: el contenido de prueba se genera por código
 *.wav
 *.ogg

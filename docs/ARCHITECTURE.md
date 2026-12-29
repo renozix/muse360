@@ -23,6 +23,8 @@ copia local del juego          PC                               Xbox 360
 docs/              investigación, decisiones y plan
 tools/census/      censo de bundles, sin dependencias (existe)
 tools/convert/     conversor de la copia local a packs (existe)
+engine/            motor del port directo; ver ENGINE.md (existe)
+games/musedash/    lo que el port necesita solo para Muse Dash (existe)
 runtime/core/      cargador de packs, reloj, juicio, autoplay, dibujo y partida (existe)
 runtime/plat/      interfaz plat.h y sus backends: pc, null, common y x360
 runtime/app/       punto de entrada, el mismo para todos los backends

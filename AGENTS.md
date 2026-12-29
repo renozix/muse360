@@ -9,6 +9,7 @@ Muse360: motor de ritmo 2D para Xbox 360 (RGH/JTAG) más un conversor en PC que 
 - `docs/RESEARCH.md`: datos medidos y fuentes.
 - `docs/DECISIONS.md`: decisiones tomadas y abiertas.
 - `docs/PORT_STATUS.md`: qué funciona del port directo y qué falta.
+- `docs/ENGINE.md`: motor del port directo (`engine/` y `games/musedash/`).
 - `docs/MVP.md`: etapas y criterios de terminado. Cada etapa se cita por su nombre, sin códigos ni números.
 - `docs/ARCHITECTURE.md`: piezas, capa de plataforma, reglas de código.
 - `docs/PACK_FORMAT.md`: formato binario del pack.
@@ -75,6 +76,7 @@ Nunca: subir directo a `main`, `git push --force` sobre una rama ajena, saltarse
 - Python 3.11, sin dependencias en `tools/census`.
 - `runtime/core`, `runtime/app` y `runtime/plat/plat.h` usan C++ conservador: sin `enum class`, sin inicialización con llaves, sin `snprintf`, sin excepciones en el camino de juego.
 - Ningún `#ifdef` de plataforma fuera de `runtime/plat`.
+- `engine/` no nombra ningún juego: lo propio de uno va en `games/<juego>/` a través de `MuseGame`. Lo que se genera a partir del juego o de Unity no se versiona.
 - Los packs son big-endian. Todo dato de archivo se lee con funciones que fijan el orden de bytes.
 - Tiempos de canción en enteros de microsegundos.
 - El conversor falla con un mensaje claro ante una versión de Unity o un typetree inesperado. No adivina.
@@ -134,6 +136,7 @@ Desde Windows, llama a `wsl.exe` desde PowerShell y no desde Git Bash, que reesc
 - Un cambio en el runtime se da por bueno cuando el autoplay obtiene 100 % de perfectos en PC, con `--autoplay` y con `--robot`, y pasan las pruebas de `tests/runtime`.
 - Un cambio en el juicio o en el autoplay se prueba además contra todos los charts instalados, con packs solo de notas escritos en `local/`.
 - Un cambio en `runtime/core`, `runtime/app` o `runtime/plat/x360` se compila además con `tools/build_x360.ps1`, y el juego y el programa de mediciones se pasan por `tools/xenia_smoke.ps1`.
+- Un cambio en `engine/` o en `games/` se comprueba con lo que dice `docs/ENGINE.md`, "Compilar y probar".
 - Las mediciones de fotogramas de la versión con ventana solo valen con el equipo en reposo.
 - Xenia solo detecta cuelgues. Tiempos, memoria y audio se validan en consola.
 - Informa de lo que no pudiste probar. No des por verificado algo que solo corrió en PC.
