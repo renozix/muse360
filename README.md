@@ -3,7 +3,7 @@
 [![CI](https://github.com/RenoZix/muse360/actions/workflows/ci.yml/badge.svg)](https://github.com/RenoZix/muse360/actions/workflows/ci.yml)
 [![Port](docs/images/port-badge.svg)](docs/PORT_STATUS.md)
 
-Repositorio de trabajo para jugar en Xbox 360 la copia de Muse Dash que tengas instalada. Hoy contiene el motor de ritmo descrito abajo, el motor del port directo y la investigación de ese port ([docs/RESEARCH.md](docs/RESEARCH.md), secciones 9 a 13). El estado del port está en [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
+Repositorio de trabajo para jugar en Xbox 360 la copia de Muse Dash que tengas instalada. Hoy contiene el motor de ritmo descrito abajo, el enlace al motor del port directo, que tiene [su propio repositorio](https://github.com/RenoZix/muse360-engine), y la investigación de ese port ([docs/RESEARCH.md](docs/RESEARCH.md), secciones 9 a 13). El estado del port está en [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
 
 Motor de juego de ritmo 2D para Xbox 360 (RGH/JTAG), con un conversor que prepara en el PC las canciones de la copia de Muse Dash que tengas instalada en Steam.
 
@@ -25,7 +25,7 @@ Estado de este repositorio:
   </picture>
 </a>
 
-Es el port que ejecuta el código del propio juego, desde la copia de cada usuario. Su motor está en [`engine/`](engine); las herramientas que convierten tu copia todavía no se han publicado. Qué falta en cada parte: [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
+Es el port que ejecuta el código del propio juego, desde la copia de cada usuario. Su motor está en [muse360-engine](https://github.com/RenoZix/muse360-engine), enlazado aquí como submódulo en `engine/`; las herramientas que convierten tu copia todavía no se han publicado. Qué falta en cada parte: [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
 
 ## Qué es y qué no es
 
@@ -47,7 +47,7 @@ Es el port que ejecuta el código del propio juego, desde la copia de cada usuar
 | [docs/CHART_FORMAT.md](docs/CHART_FORMAT.md) | chart intermedio y cómo se obtiene cada dato |
 | [docs/GAMEPLAY.md](docs/GAMEPLAY.md) | reglas de juego, mandos y autoplay |
 | [docs/PORT_STATUS.md](docs/PORT_STATUS.md) | qué funciona del port directo y qué falta |
-| [docs/ENGINE.md](docs/ENGINE.md) | motor del port: piezas, reglas y qué falta para compilarlo |
+| [docs/ENGINE.md](docs/ENGINE.md) | motor del port: dónde está, cómo traerlo y cómo cambiarlo |
 | [docs/X360.md](docs/X360.md) | toolchain de consola, programa de mediciones, backend y resultados |
 
 ## Resumen de decisiones
@@ -56,6 +56,14 @@ Es el port que ejecuta el código del propio juego, desde la copia de cada usuar
 - Toolchain principal: [xsdk](https://github.com/xenosworks/xsdk), abierto y probado en consola. XDK como respaldo.
 - Lectura de datos con UnityPy; los bundles traen typetree, así que no hacen falta los DLL del juego.
 - MVP: una canción completa en consola a 60 fps, con audio PCM y sin animación esquelética.
+
+## Clonar
+
+```powershell
+git clone --recurse-submodules https://github.com/RenoZix/muse360.git
+```
+
+Sin `--recurse-submodules`, la carpeta `engine/` queda vacía. El conversor y el runtime en PC no la usan; para trabajar en el port, tráela con `git submodule update --init` ([docs/ENGINE.md](docs/ENGINE.md)).
 
 ## Descargas
 

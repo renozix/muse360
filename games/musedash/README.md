@@ -1,6 +1,6 @@
 # Muse Dash
 
-Lo que el port necesita solo para este juego. El motor general está en [`engine/`](../../engine) y su descripción, en [docs/ENGINE.md](../../docs/ENGINE.md).
+Lo que el port necesita solo para este juego. El motor general está en [muse360-engine](https://github.com/RenoZix/muse360-engine), enlazado como submódulo en `engine/`; cómo traerlo y cambiarlo está en [docs/ENGINE.md](../../docs/ENGINE.md).
 
 | Archivo | Contenido |
 |---|---|
