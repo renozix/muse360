@@ -1,0 +1,133 @@
+name: Versiones
+
+# Con cada cambio en main:
+# - si VERSION tiene un número sin publicar, crea su tag y su release desde el commit actual;
+# - si hay cambios que publicar, abre o pone al día el pull request de la versión siguiente.
+# Si la publicación falla, basta con arreglar la causa en main: el flujo vuelve a intentarlo.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: versiones
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Decidir
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      next: ${{ steps.plan.outputs.next }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        run: |
+          python3 tools/ci/release.py plan > plan.txt
+          cat plan.txt
+          cat plan.txt >> "$GITHUB_OUTPUT"
+
+  empaquetar:
+    name: Empaquetar
+    needs: plan
+    if: needs.plan.outputs.publish != ''
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r tools/convert/requirements.txt
+      - name: Compilar y probar
+        run: powershell -ExecutionPolicy Bypass -File tools\build_runtime.ps1 -Test
+      - run: python tools/convert/muse360_convert.py demo
+      - run: local\build\Release\muse360_headless.exe local\demo\demo.mpk --autoplay --batch --mute --expect-perfect
+      - run: python tools/ci/package.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: local/release
+          if-no-files-found: error
+          retention-days: 5
+
+  publicar:
+    name: Publicar
+    needs: [plan, empaquetar]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - run: cd release && sha256sum --check --strict SHA256SUMS.txt
+      - name: Crear el tag y la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.publish }}
+        run: |
+          python3 tools/ci/release.py notes > notas.md
+          gh release create "v$VERSION" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Muse360 $VERSION" --notes-file notas.md
+
+  proponer:
+    name: Proponer la versión siguiente
+    needs: [plan, publicar]
+    if: ${{ !cancelled() && needs.plan.outputs.next != '' && (needs.plan.outputs.publish == '' || needs.publicar.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: release/next
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Escribir la versión
+        id: bump
+        run: |
+          version="$(python3 tools/ci/release.py bump)"
+          python3 tools/ci/release.py notes > "$RUNNER_TEMP/notas.md"
+          # GitHub deja en espera las comprobaciones de un pull request abierto por un flujo.
+          printf '\n---\n\nAntes de integrarlo, pulsa «Approve workflows to run» para que corran las comprobaciones. Después del *merge* se publican el tag y la release.\n' >> "$RUNNER_TEMP/notas.md"
+          echo "title=chore: publicar la versión $version" >> "$GITHUB_OUTPUT"
+      - name: Subir la rama
+        env:
+          TITLE: ${{ steps.bump.outputs.title }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add VERSION CHANGELOG.md tools/convert/muse_convert/__init__.py
+          git commit -m "$TITLE"
+          git push --force origin "$BRANCH"
+      - name: Abrir o actualizar el pull request
+        env:
+          TITLE: ${{ steps.bump.outputs.title }}
+        run: |
+          # Con el dueño delante de la rama: por el nombre solo, saldría también una rama igual de un fork.
+          number="$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$TITLE" --body-file "$RUNNER_TEMP/notas.md"
+          else
+            gh pr create --head "$BRANCH" --base main --title "$TITLE" --body-file "$RUNNER_TEMP/notas.md"
+          fi

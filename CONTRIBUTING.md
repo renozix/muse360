@@ -35,6 +35,7 @@ Las mismas que corre la integración continua:
 
 ```powershell
 python tools/ci/check_repo.py
+python -m unittest discover -s tests/ci -t tests/ci
 .venv\Scripts\python -m unittest discover -s tests/convert -t tests/convert
 powershell -ExecutionPolicy Bypass -File tools\build_runtime.ps1 -Test
 .venv\Scripts\python -m unittest discover -s tests/runtime -t tests/runtime
@@ -61,11 +62,21 @@ El orden completo, paso a paso, está en la sección "Flujo de trabajo" de [AGEN
 
 1. Para un cambio grande, abre antes una incidencia y acuerda el enfoque.
 2. Trabaja en una rama de tu fork y haz un pull request por tema.
-3. Usa mensajes de commit convencionales: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `ci:`.
+3. Pon al pull request un título convencional, como `fix: arreglar algo`. De él salen la versión y el registro de cambios, y la integración continua lo comprueba. Tipos: `feat`, `fix`, `perf`, `docs`, `test`, `refactor`, `ci`, `build`, `chore` y `revert`; con `!` si el cambio es incompatible (`feat!:`).
 4. Añade una prueba si cambias el comportamiento.
 5. La integración continua tiene que pasar y las conversaciones quedar resueltas. Los cambios entran con *squash*.
 
 Los commits se atribuyen solo a personas: sin firmas, insignias ni coautorías de herramientas.
+
+## Versiones
+
+Hay un solo número para todo el proyecto, en `VERSION`. No lo cambies a mano, ni tampoco `CHANGELOG.md`: lo hace el flujo `Versiones`.
+
+- `fix:` y `perf:` suben la última cifra (0.1.0 a 0.1.1) y `feat:` la segunda (0.1.0 a 0.2.0). Un cambio incompatible sube la primera, o la segunda mientras la primera sea 0. Los demás tipos no publican nada.
+- Mientras haya cambios por publicar, un pull request titulado `chore: publicar la versión X.Y.Z` se mantiene al día solo. Quien mantiene el proyecto pulsa en él «Approve workflows to run», para que corran las comprobaciones, y lo integra cuando quiere sacar la versión. Si se queda atrás, no uses «Update branch»: lanza otra vez el flujo `Versiones`.
+- Al integrarlo se crean el tag `vX.Y.Z` y la release, con el runtime de Windows, el conversor y sus sumas SHA-256.
+
+El programa para Xbox 360 no va en las releases: la integración continua no tiene su toolchain. El juego lleva el mismo número cuando se compila en local; el programa de mediciones tiene el suyo, porque sus resultados se citan por versión.
 
 ## Licencia de lo que aportas
 
