@@ -9,7 +9,7 @@ Muse360: motor de ritmo 2D para Xbox 360 (RGH/JTAG) más un conversor en PC que 
 - `docs/RESEARCH.md`: datos medidos y fuentes.
 - `docs/DECISIONS.md`: decisiones tomadas y abiertas.
 - `docs/PORT_STATUS.md`: qué funciona del port directo y qué falta.
-- `docs/MVP.md`: hitos y criterios de terminado.
+- `docs/MVP.md`: etapas y criterios de terminado. Cada etapa se cita por su nombre, sin códigos ni números.
 - `docs/ARCHITECTURE.md`: piezas, capa de plataforma, reglas de código.
 - `docs/PACK_FORMAT.md`: formato binario del pack.
 - `docs/CHART_FORMAT.md`: chart intermedio y origen de cada dato.

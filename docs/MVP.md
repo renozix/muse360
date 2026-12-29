@@ -15,11 +15,11 @@ El MVP queda cumplido con dos packs: el de demostración original, que el conver
 - Menú de selección con catálogo, guardado de puntuaciones y perfiles.
 - Audio comprimido.
 
-Las notas largas, las ráfagas, los obstáculos y los objetos estaban fuera del MVP. Entraron en M1 porque el pack ya las trae y el criterio de M1 pide un pack con todos los tipos.
+Las notas largas, las ráfagas, los obstáculos y los objetos estaban fuera del MVP. Entraron con el runtime de PC porque el pack ya las trae y su criterio pide un pack con todos los tipos.
 
-## Hitos
+## Etapas
 
-### M0. Conversor: una canción a un pack
+### Conversor: una canción a un pack
 
 Corre en el PC, en Python.
 
@@ -38,11 +38,11 @@ Hecho cuando:
 - Las pruebas unitarias pasan con datos sintéticos.
 - Una actualización del juego que cambie hashes no rompe la resolución por catálogo.
 
-Estado: terminado el 2026-12-23. El resultado y lo que queda sin probar están en [RESEARCH.md](RESEARCH.md), sección 8. El pack lleva todas las clases de nota; el runtime las juega todas desde M1.
+Estado: terminado el 2026-12-23. El resultado y lo que queda sin probar están en [RESEARCH.md](RESEARCH.md), sección 8. El pack lleva todas las clases de nota; el runtime las juega todas.
 
 Cómo se cumplió la segunda lectura independiente: dos lectores escritos solo a partir de la documentación, sin ver el código del conversor. Uno leyó el bloque de Odin y aplicó las reglas de `CHART_FORMAT.md`; el otro leyó el `.mpk` con `PACK_FORMAT.md`. Los dos dieron las mismas notas y los mismos tiempos que el conversor. Además, `tools/census` y UnityPy entregan los mismos bytes de Odin.
 
-### M1. Runtime en PC
+### Runtime en PC
 
 1. Capa `plat_*` con backend de PC.
 2. Cargador de `.mpk`.
@@ -79,9 +79,9 @@ Sin verificar:
 - Nada de esto ha corrido en consola ni en Xenia.
 - El criterio de 60 fps sin saltos se cumple en el pack de demostración. En el convertido hubo un fotograma de 34 ms en 106 s, con el equipo haciendo otras tareas; con el equipo cargado (compilando) aparecen fotogramas de hasta 113 ms. El juicio no depende del fotograma, pero el dibujo salta.
 
-### M2. Prueba de plataforma en Xbox 360
+### Prueba de la consola
 
-Puede avanzar en paralelo con M1. Es el mayor riesgo, así que conviene hacerlo pronto.
+Puede avanzar en paralelo con el runtime en PC. Es el mayor riesgo, así que conviene hacerlo pronto.
 
 1. Instalar Debian en WSL y compilar el toolchain de xsdk.
 2. Compilar un ejemplo de xsdk y ejecutarlo en la consola desde Aurora.
@@ -110,7 +110,7 @@ Estado al 2026-12-24, con el detalle en [X360.md](X360.md):
 | xsdk o XDK | decidido: xsdk |
 | Xenia Canary | hecho: sirve para detectar cuelgues, no imita la salida de vídeo |
 
-### M3. MVP en consola
+### Runtime en Xbox 360
 
 1. Backend `plat_*` para Xbox 360.
 2. Texturas DXT y sprites en lotes.
@@ -126,31 +126,26 @@ Hecho cuando:
 
 ## Después del MVP
 
-| Hito | Contenido |
-|---|---|
-| M4 | Lista de packs, selección de canción, guardado de puntuaciones |
-| M5 | Eventos del chart (jefe, escena, efectos) y tipos de nota 51 a 54 |
-| M6 | Audio Vorbis decodificado por software |
-| M7 | Animación esquelética con lector y formato propios |
-| M8 | Documentar el conversor como toolkit para otros juegos 2D de Unity 2019 |
+Por orden:
+
+1. Lista de packs, selección de canción y guardado de puntuaciones.
+2. Eventos del chart (jefe, escena, efectos) y tipos de nota 51 a 54.
+3. Audio Vorbis decodificado por software.
+4. Animación esquelética con lector y formato propios.
+5. Documentar el conversor como toolkit para otros juegos 2D de Unity 2019.
 
 ## Riesgos
 
 | Riesgo | Probabilidad | Impacto | Respuesta |
 |---|---|---|---|
-| El binario de Odin es más complejo de lo previsto | resuelto en M0 | alto | el lector propio lee los 2.417 charts sin fallos |
-| xsdk falla o le falta algo en consola | media | alto | M2 antes de invertir en el backend; XDK como respaldo |
-| Desincronía de audio en consola | media | alto | reloj por muestras, medición en M2, calibración por el usuario |
+| El binario de Odin es más complejo de lo previsto | resuelto en el conversor | alto | el lector propio lee los 2.417 charts sin fallos |
+| xsdk falla o le falta algo en consola | media | alto | probar la consola antes de invertir en el backend; XDK como respaldo |
+| Desincronía de audio en consola | media | alto | reloj por muestras, medición en la consola, calibración por el usuario |
 | Una actualización del juego cambia formatos | media | medio | resolución por catálogo, versión de Unity verificada al abrir cada bundle, errores claros |
 | Xenia no muestra gráficos de xsdk | alta | bajo | Xenia solo detecta cuelgues; la consola decide |
-| No hay consola disponible para probar | por confirmar | alto | el proyecto se detiene tras M1 hasta tenerla |
-| El pack PCM ocupa demasiado | baja | bajo | M6 lo reduce a tamaño de PC |
+| No hay consola disponible para probar | resuelto | alto | las pruebas se hacen en una consola con RGH |
+| El pack PCM ocupa demasiado | baja | bajo | el audio Vorbis lo reduce a tamaño de PC |
 
-## Orden recomendado
+## Qué sigue
 
-M0 y M1 están terminados. Queda:
-
-1. M2: un XEX en la consola y las cuatro mediciones. Valida el punto más incierto de la plataforma.
-2. M3.
-
-Sin consola disponible el proyecto no puede avanzar más allá de M1.
+El conversor, el runtime en PC y la prueba de la consola están terminados. Queda el runtime en Xbox 360: jugar un pack convertido en la consola y calibrar el desfase del sonido.

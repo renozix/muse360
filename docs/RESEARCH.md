@@ -126,7 +126,7 @@ El runtime oficial de Spine exige que cada usuario tenga licencia del editor de 
 - Que el reloj de la consola y el audio mantengan la alineación que el chart tiene con el archivo de audio.
 - Que una portada DXT5 de 440x440 se muestre bien en la consola. xsdk acepta tamaños que no son potencia de 2, pero solo los probó sin compresión.
 
-## 8. Resultado de M0
+## 8. Resultado del conversor
 
 Medido el 2026-12-23 con el conversor sobre la copia instalada.
 

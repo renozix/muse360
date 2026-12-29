@@ -1,6 +1,6 @@
 # Arquitectura
 
-Fecha: 2026-12-24. El conversor y el runtime en PC están implementados (hitos M0 y M1). Lo que este documento dice de la consola es diseño: sus detalles se fijan al implementar cada hito.
+Fecha: 2026-12-24. El conversor y el runtime en PC están implementados. Lo que este documento dice de la consola es diseño: sus detalles se fijan al implementar cada etapa.
 
 ## Piezas
 
@@ -85,7 +85,7 @@ Módulos de `runtime/core`:
 - **Reloj**: el dispositivo publica las muestras reproducidas en bloques, así que el contador avanza a saltos. El reloj guarda, de las últimas 64 lecturas en las que el contador cambió, la mayor diferencia entre audio y reloj de pared, y la suaviza (1/32 por lectura). Si el dispositivo se queda sin datos, el contador se para: cuando las 8 últimas lecturas coinciden en que la diferencia bajó más de 20 ms (o más de un bloque y cuarto, con bloques grandes), las anteriores se descartan. El resultado nunca retrocede. En PC el error medido es menor de 1,7 ms con bloques de 256 a 1.024 muestras.
 - **Entrada**: cada evento lleva su marca de tiempo del sistema; la partida la convierte a tiempo de canción con el reloj. El juicio no depende del fotograma.
 - **Dibujo**: una lista de rectángulos por fotograma sobre un lienzo de 1280x720. La portada es la única textura.
-- **Audio**: el backend pide muestras con una función de relleno. En M1 el PCM entero está en memoria; la lectura en flujo llega en M3.
+- **Audio**: el backend pide muestras con una función de relleno. Hoy el PCM entero está en memoria; la lectura en flujo queda para el runtime de la consola.
 - **Memoria**: todo se reserva al cargar el pack; durante la canción no hay reservas.
 
 ## Capa de plataforma

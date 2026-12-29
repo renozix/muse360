@@ -1,6 +1,6 @@
 // Backend de Xbox 360 sobre xsdk: GPU, salida de vídeo, audio, mando y archivos.
 //
-// Las piezas salen del programa de mediciones de M2 (runtime/plat/x360/probe),
+// Las piezas salen del programa de mediciones (runtime/plat/x360/probe),
 // que es donde se comprobó cada llamada. Lo que aquí cambia es la forma: las
 // funciones de plat.h en vez de fases de medida.
 //

@@ -1,4 +1,4 @@
-// Programa de mediciones para Xbox 360 (hito M2).
+// Programa de mediciones para Xbox 360.
 //
 // No es el juego: comprueba en la consola lo que el runtime va a necesitar de
 // xsdk y mide lo que solo se puede medir allí. Todo lo que averigua lo escribe
