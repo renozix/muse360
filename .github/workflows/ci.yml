@@ -23,6 +23,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          submodules: true
       - run: python3 tools/ci/check_repo.py
       - run: python3 tools/ci/release.py check
       - run: python3 -m unittest discover -s tests/ci -t tests/ci
