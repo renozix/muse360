@@ -1,0 +1,89 @@
+{
+ "why": "BitConverter usa el orden de bytes de la máquina. El lector de esqueletos de Spine da la vuelta a los suyos para un PC, y en la consola los decimales salían al revés: se le dan sin girar. Las cabeceras Ogg de NVorbis llegan en el orden del PC y se giran.",
+ "changes": [
+  {
+   "name": "ContainerReader_ReadPageHeader",
+   "sha256": "9327eb39724f6ca85c638d39ef0f7ab39ee3722a7c4ac9e792f03873c71bdae8",
+   "edits": [
+    {
+     "line": 115,
+     "column": 17,
+     "cut": 0,
+     "put": [
+      "__builtin_bswap64("
+     ]
+    },
+    {
+     "line": 115,
+     "column": 113,
+     "cut": 1,
+     "put": [
+      "); /* muse360: orden de bytes */"
+     ]
+    },
+    {
+     "line": 120,
+     "column": 17,
+     "cut": 0,
+     "put": [
+      "__builtin_bswap32("
+     ]
+    },
+    {
+     "line": 120,
+     "column": 125,
+     "cut": 1,
+     "put": [
+      "); /* muse360: orden de bytes */"
+     ]
+    },
+    {
+     "line": 125,
+     "column": 17,
+     "cut": 0,
+     "put": [
+      "__builtin_bswap32("
+     ]
+    },
+    {
+     "line": 125,
+     "column": 125,
+     "cut": 1,
+     "put": [
+      "); /* muse360: orden de bytes */"
+     ]
+    },
+    {
+     "line": 129,
+     "column": 18,
+     "cut": 0,
+     "put": [
+      "__builtin_bswap32("
+     ]
+    },
+    {
+     "line": 129,
+     "column": 127,
+     "cut": 1,
+     "put": [
+      "); /* muse360: orden de bytes */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SkeletonInput_ReadFloat",
+   "sha256": "f177e2660995df6d5896df8ce384d543e4741f74eda1947d193a7f45d2cc501b",
+   "edits": [
+    {
+     "line": 41,
+     "column": 71,
+     "cut": 14,
+     "put": [
+      "get_bytesBigEndian_1(); /* muse360: orden de bytes */"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 [![CI](https://github.com/RenoZix/muse360/actions/workflows/ci.yml/badge.svg)](https://github.com/RenoZix/muse360/actions/workflows/ci.yml)
 [![Port](docs/images/port-badge.svg)](docs/PORT_STATUS.md)
 
-Repositorio de trabajo para jugar en Xbox 360 la copia de Muse Dash que tengas instalada. Hoy contiene el motor de ritmo descrito abajo, el motor del port directo y la investigación de ese port ([docs/RESEARCH.md](docs/RESEARCH.md), secciones 9 a 13). El estado del port está en [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
+Repositorio de trabajo para jugar en Xbox 360 la copia de Muse Dash que tengas instalada. Hoy contiene el motor de ritmo descrito abajo, el motor del port directo, las herramientas que lo construyen con tu copia y la investigación de ese port ([docs/RESEARCH.md](docs/RESEARCH.md), secciones 9 a 13). El estado del port está en [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
 
 Motor de juego de ritmo 2D para Xbox 360 (RGH/JTAG), con un conversor que prepara en el PC las canciones de la copia de Muse Dash que tengas instalada en Steam.
 
@@ -25,7 +25,7 @@ Estado de este repositorio:
   </picture>
 </a>
 
-Es el port que ejecuta el código del propio juego, desde la copia de cada usuario. Su motor está en [`engine/`](engine); las herramientas que convierten tu copia todavía no se han publicado, salvo la que [pasa tu partida de PC](docs/SAVE.md). Qué falta en cada parte: [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
+Es el port que ejecuta el código del propio juego, desde la copia de cada usuario. Su motor está en [`engine/`](engine). Para construirlo con tu copia: [docs/PORT_BUILD.md](docs/PORT_BUILD.md). Para pasar tu partida de PC: [docs/SAVE.md](docs/SAVE.md). Qué falta en cada parte: [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
 
 ## Qué es y qué no es
 
@@ -47,6 +47,7 @@ Es el port que ejecuta el código del propio juego, desde la copia de cada usuar
 | [docs/CHART_FORMAT.md](docs/CHART_FORMAT.md) | chart intermedio y cómo se obtiene cada dato |
 | [docs/GAMEPLAY.md](docs/GAMEPLAY.md) | reglas de juego, mandos y autoplay |
 | [docs/PORT_STATUS.md](docs/PORT_STATUS.md) | qué funciona del port directo y qué falta |
+| [docs/PORT_BUILD.md](docs/PORT_BUILD.md) | guía completa: de tu copia del juego a la memoria USB |
 | [docs/ENGINE.md](docs/ENGINE.md) | motor del port: carpetas, cómo cambiarlo y cómo probarlo |
 | [docs/SAVE.md](docs/SAVE.md) | cómo pasar tu partida de PC al port |
 | [docs/X360.md](docs/X360.md) | toolchain de consola, programa de mediciones, backend y resultados |
@@ -225,6 +226,7 @@ Opciones:
 | Pasar la partida de PC | Windows y Python 3.11, sin otros paquetes |
 | Runtime en PC | Windows 10 o posterior, Visual Studio con C++ (MSVC, CMake y Ninja) |
 | Runtime en consola | Debian en WSL 2, toolchain de xsdk, consola RGH/JTAG con Aurora o FreeStyle Dash |
+| Port directo | lo de la fila anterior, Unity 2019.4.41f1, el SDK de .NET, ffmpeg y la versión de 2021 del juego ([docs/PORT_BUILD.md](docs/PORT_BUILD.md)) |
 
 ## Contribuir
 

@@ -1,0 +1,33 @@
+{
+ "why": "Las dos preguntas a Steam de si un DLC está instalado responden siempre que no. En la consola no hay Steam y la llamada lanzaba una excepción. Es una constante falsa: no hay forma de que responda que sí.",
+ "changes": [
+  {
+   "name": "SteamManager_DLCVertify",
+   "sha256": "3c34e4d91e307181f9182376fbfd4b627a49f53a3bb6a5a53babdd22811e81f0",
+   "edits": [
+    {
+     "line": 12,
+     "column": 13,
+     "cut": 98,
+     "put": [
+      "false; /* muse360: DLC no instalado */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SteamManager_IsDLC",
+   "sha256": "829864627d30cbbd18afd0371ee40d69228bedcfafbd642fd4bb174367e12552",
+   "edits": [
+    {
+     "line": 6,
+     "column": 13,
+     "cut": 98,
+     "put": [
+      "false; /* muse360: DLC no instalado */"
+     ]
+    }
+   ]
+  }
+ ]
+}

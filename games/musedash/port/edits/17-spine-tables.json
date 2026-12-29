@@ -1,0 +1,23 @@
+{
+ "why": "Las tablas de números iguales de un esqueleto de Spine se comparten al terminar de leerlo (hooks/spine_tables.h): solo las escribe el lector, y en una canción con dos escenarios eran 22 MB.",
+ "include": [
+  "spine_tables.h"
+ ],
+ "changes": [
+  {
+   "name": "SkeletonDataAsset_InitializeWithData",
+   "sha256": "6a7a41062277b8c307d9ff4e9b847161f06f1cde8648c20ac682eba13f196309",
+   "edits": [
+    {
+     "line": 11,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_spine::share((RuntimeObject*)L_0);",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

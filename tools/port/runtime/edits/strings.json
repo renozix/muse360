@@ -1,0 +1,32 @@
+{
+ "why": "Las cadenas que llegan en UTF-8 son casi todas ASCII: se escriben directamente en la cadena final, sin validar ni pasar por una copia. Se nota al leer los textos y el catálogo.",
+ "changes": [
+  {
+   "file": "libil2cpp/vm/String.cpp",
+   "sha256": "555740491ef0cb33d190124da5ffba117049a1e88d97584ec0b410d8ef084a13",
+   "edits": [
+    {
+     "line": 73,
+     "column": 8,
+     "cut": 0,
+     "put": [
+      "// muse360: casi todo es ASCII: se escribe directamente en la cadena final, sin validar ni pasar por una copia.",
+      "        uint32_t ascii = 0;",
+      "        while (ascii < length && (signed char)str[ascii] >= 0)",
+      "            ascii++;",
+      "        if (ascii == length)",
+      "        {",
+      "            Il2CppString* result = NewSize((int32_t)length);",
+      "            Il2CppChar* to = utils::StringUtils::GetChars(result);",
+      "            for (uint32_t i = 0; i < length; i++)",
+      "                to[i] = (Il2CppChar)(uint8_t)str[i];",
+      "            return result;",
+      "        }",
+      "",
+      "        "
+     ]
+    }
+   ]
+  }
+ ]
+}

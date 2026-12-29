@@ -1,0 +1,194 @@
+{
+ "why": "Tres sitios que dependían de que los bytes bajos vayan primero. Decimal enmascaraba la palabra alta del double en vez de la baja. Enum copiaba los primeros bytes de un entero de 64 bits en un tipo menor, que aquí son los altos: toda enumeración salía 0. Monitor guarda el hilo dueño en 64 bits y lo escribía como puntero de 32, en la mitad alta.",
+ "changes": [
+  {
+   "file": "libil2cpp/icalls/mscorlib/System/Decimal.cpp",
+   "sha256": "fef193a33e1a2d3b9f30e18b04857a1d8be4b182ed326169e1b46309a8f104ec",
+   "edits": [
+    {
+     "line": 1953,
+     "column": 30,
+     "cut": 1,
+     "put": [
+      "1"
+     ]
+    },
+    {
+     "line": 1953,
+     "column": 63,
+     "cut": 1,
+     "put": [
+      "0"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "libil2cpp/icalls/mscorlib/System/Enum.cpp",
+   "sha256": "d5a756f4e246815c206b4d36083061dd51a3cecf51428b4044c97caee0686cc2",
+   "edits": [
+    {
+     "line": 241,
+     "column": 8,
+     "cut": 6,
+     "put": [
+      "Il2CppClass*"
+     ]
+    },
+    {
+     "line": 241,
+     "column": 15,
+     "cut": 16,
+     "put": [
+      "klass = "
+     ]
+    },
+    {
+     "line": 241,
+     "column": 77,
+     "cut": 0,
+     "put": [
+      ";",
+      "        const int32_t size = vm::Class::GetValueSize(klass, NULL);",
+      "        value = (int64_t)((uint64_t)value << (64 - 8 * size));",
+      "        return vm::Object::Box(klass"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "libil2cpp/vm/Monitor.cpp",
+   "sha256": "6755fd5cb83815685ebd485197819187faba9870c7c3a6130484217444d2a68e",
+   "edits": [
+    {
+     "line": 143,
+     "column": 8,
+     "cut": 35,
+     "put": [
+      "__atomic_exchange_n"
+     ]
+    },
+    {
+     "line": 143,
+     "column": 44,
+     "cut": 18,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 143,
+     "column": 80,
+     "cut": 7,
+     "put": [
+      "uint64_t"
+     ]
+    },
+    {
+     "line": 143,
+     "column": 115,
+     "cut": 0,
+     "put": [
+      ", __ATOMIC_SEQ_CST"
+     ]
+    },
+    {
+     "line": 301,
+     "column": 16,
+     "cut": 35,
+     "put": [
+      "__atomic_exchange_n"
+     ]
+    },
+    {
+     "line": 301,
+     "column": 52,
+     "cut": 18,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 301,
+     "column": 124,
+     "cut": 7,
+     "put": [
+      "uint64_t"
+     ]
+    },
+    {
+     "line": 301,
+     "column": 147,
+     "cut": 0,
+     "put": [
+      ", __ATOMIC_SEQ_CST"
+     ]
+    },
+    {
+     "line": 316,
+     "column": 20,
+     "cut": 35,
+     "put": [
+      "__atomic_exchange_n"
+     ]
+    },
+    {
+     "line": 316,
+     "column": 56,
+     "cut": 18,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 316,
+     "column": 128,
+     "cut": 7,
+     "put": [
+      "uint64_t"
+     ]
+    },
+    {
+     "line": 316,
+     "column": 175,
+     "cut": 0,
+     "put": [
+      ", __ATOMIC_SEQ_CST"
+     ]
+    },
+    {
+     "line": 540,
+     "column": 12,
+     "cut": 35,
+     "put": [
+      "__atomic_exchange_n"
+     ]
+    },
+    {
+     "line": 540,
+     "column": 48,
+     "cut": 18,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 540,
+     "column": 93,
+     "cut": 7,
+     "put": [
+      "uint64_t"
+     ]
+    },
+    {
+     "line": 540,
+     "column": 140,
+     "cut": 0,
+     "put": [
+      ", __ATOMIC_SEQ_CST"
+     ]
+    }
+   ]
+  }
+ ]
+}

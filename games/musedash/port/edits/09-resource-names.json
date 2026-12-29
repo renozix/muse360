@@ -1,0 +1,79 @@
+{
+ "why": "Buscar un recurso comparaba miles de nombres con expresiones regulares y según el idioma, y saber qué hay en una carpeta los recorría todos en cada celda. Los patrones y finales sencillos se comparan a mano y se recuerdan las últimas carpetas (shortcuts.h). El resultado es el mismo.",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "ResourcesManager_UnloadBundle",
+   "sha256": "231318a0dba1addf611fc5cb268140c9f8c853f419be0604175548be2f38d8fc",
+   "edits": [
+    {
+     "line": 51,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (muse_fast::simple(___bundleName0)) goto IL_0016;",
+      ""
+     ]
+    },
+    {
+     "line": 116,
+     "column": 16,
+     "cut": 57,
+     "put": [
+      "muse_fast::ends"
+     ]
+    },
+    {
+     "line": 116,
+     "column": 134,
+     "cut": 25,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 151,
+     "column": 4,
+     "cut": 0,
+     "put": [
+      "if (L_23 == NULL) NullCheck(L_24); else "
+     ]
+    },
+    {
+     "line": 152,
+     "column": 15,
+     "cut": 0,
+     "put": [
+      " L_23 == NULL ? muse_fast::match(___bundleName0, L_24) :"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ResourcesManager_GetAssetNamesInPath",
+   "sha256": "e036f7850e5c68b9cf599ab8afc1a8d050d760e8409a2bd4b3194c61720e02b8",
+   "edits": [
+    {
+     "line": 25,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (L_1 != NULL && muse_fast::names_get(L_1, L_1->get_version_3(), L_1->get_count_2(), ___path0, ___type1, V_0)) return V_0;",
+      ""
+     ]
+    },
+    {
+     "line": 120,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (__this->get_m_AssetDatas_11() != NULL) muse_fast::names_keep(__this->get_m_AssetDatas_11(), __this->get_m_AssetDatas_11()->get_version_3(), __this->get_m_AssetDatas_11()->get_count_2(), ___path0, ___type1, V_0);",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

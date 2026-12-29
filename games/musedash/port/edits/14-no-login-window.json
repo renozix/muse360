@@ -1,0 +1,103 @@
+{
+ "why": "No se abre la ventana de cuentas ni el cartel de que la puntuación no se subirá, que se da por visto: sin red no sirven de nada. El juego sigue sabiendo que no hay sesión. Las comprobaciones de sesión y de compras no se tocan.",
+ "changes": [
+  {
+   "name": "AccountCanvas_OnBtnLoginClick",
+   "sha256": "41f94f9602f0d0697923eb10aeaea48ab084b561f24d305931c078af341a679b",
+   "edits": [
+    {
+     "line": 417,
+     "column": 2,
+     "cut": 258,
+     "put": [
+      "/* muse360: sin ventana de cuentas */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AccountCanvas_U3CPnlWelcomeAccountU3Eb__144_0",
+   "sha256": "419f04e3cdf2120ab59bbb03935e804fb4abdf316ec437d60f53ff225e4dff97",
+   "edits": [
+    {
+     "line": 29,
+     "column": 2,
+     "cut": 257,
+     "put": [
+      "/* muse360: sin ventana de cuentas */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AccountCanvas_U3COnXDLoginFailedU3Eb__146_0",
+   "sha256": "caaadf8ad7919ab7d935fbd59047c1eae522e48b287317942c6851a59b692cd3",
+   "edits": [
+    {
+     "line": 22,
+     "column": 2,
+     "cut": 257,
+     "put": [
+      "/* muse360: sin ventana de cuentas */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AccountCanvas_U3CPnlLoginHavingDataU3Eb__155_0",
+   "sha256": "6079d2830b58028073a72abf690ad6365103df251ffe086c360243eb5952c751",
+   "edits": [
+    {
+     "line": 5,
+     "column": 2,
+     "cut": 257,
+     "put": [
+      "/* muse360: sin ventana de cuentas */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AccountCanvas_U3CPnlMandatoryBindingU3Eb__158_0",
+   "sha256": "24b1236f062702b49ce2b11900192904a99a57603bba4fe5e374e16a6e8b086b",
+   "edits": [
+    {
+     "line": 5,
+     "column": 2,
+     "cut": 257,
+     "put": [
+      "/* muse360: sin ventana de cuentas */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AccountCanvas_U3CPnlDataMigrationU3Eb__168_1",
+   "sha256": "b8ed52b9aed536e3dd7ec1249dc68036172079ad9adf7ba8bb1d6ca4ec73372c",
+   "edits": [
+    {
+     "line": 10,
+     "column": 2,
+     "cut": 257,
+     "put": [
+      "/* muse360: sin ventana de cuentas */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "U3CU3Ec_U3C_cctorU3Eb__5_114",
+   "sha256": "ef78ac885be01bdea589568c682e7cc30fe0bdbf7cdf0ae6a7b48e9f8f02b631",
+   "edits": [
+    {
+     "line": 53,
+     "column": 6,
+     "cut": 4,
+     "put": [
+      "true) /* muse360: cartel ya visto */"
+     ]
+    }
+   ]
+  }
+ ]
+}

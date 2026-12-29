@@ -1,0 +1,46 @@
+# Opciones del C++ que genera il2cpp. Las mismas que runtime.flags, con la carpeta del C++ delante. Una por línea.
+#   @CPP@     carpeta del C++ generado
+#   @SOURCE@  carpeta con libil2cpp y external, ya con los cambios
+#   @COMPAT@  tools/port/runtime
+#   @XSDK@    carpeta de xsdk
+# Falta a propósito IL2CPP_METHOD_ATTR, que pone los métodos en su propia sección: choca con las funciones en línea.
+-mcpu=cell
+-fno-pic
+-I@XSDK@/include
+-std=gnu++11
+-fno-rtti
+-fexceptions
+-O2
+-ffunction-sections
+-fdata-sections
+-DNET_4_0
+-DUNITY_AOT
+-DIL2CPP_MONO_DEBUGGER_DISABLED
+-DGC_NOT_DLL
+-DRUNTIME_IL2CPP
+-DIL2CPP_ENABLE_WRITE_BARRIERS=1
+-DIL2CPP_INCREMENTAL_TIME_SLICE=3
+-DNDEBUG
+-DUNITY_ATOMIC_USE_GCC_ATOMICS=1
+-DIL2CPP_ENABLE_NATIVE_STACKTRACES=0
+-DIL2CPP_ENABLE_STACKTRACE_SENTRIES=1
+-DIL2CPP_PLATFORM_SUPPORTS_BACKTRACE_CALL=0
+-DIGNORE_DYNAMIC_LOADING=1
+-DGC_DONT_REGISTER_MAIN_STATIC_DATA=1
+-DGC_GCJ_SUPPORT=1
+-DGC_THREADS=1
+-DGC_BUILTIN_ATOMIC=1
+-DGC_NO_PTHREAD_SIGMASK=1
+-DGC_NO_PTHREAD_CANCEL=1
+-DPLATFORM_STOP_WORLD=1
+-DPLATFORM_GETMEM=1
+-DIL2CPP_USE_GENERIC_MEMORY_MAPPED_FILE=1
+-I@COMPAT@/include
+-include
+xenon_compat.h
+-I@CPP@
+-I@SOURCE@/libil2cpp
+-I@SOURCE@/external/bdwgc/include
+-I@SOURCE@/external/xxHash
+-I@SOURCE@/external/zlib
+-I@SOURCE@/external

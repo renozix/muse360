@@ -1,0 +1,48 @@
+{
+ "why": "No hay /dev/urandom: los bytes al azar los da el kernel con getentropy, de 256 en 256 como mucho. Sin ellos falla Guid.NewGuid y, con él, la escritura de JSON.",
+ "changes": [
+  {
+   "file": "libil2cpp/os/Posix/Cryptography.cpp",
+   "sha256": "c76b46a9b6df157d5299a3cbd9df4993c15013b3d62e0b44e38598281bbc5aad",
+   "edits": [
+    {
+     "line": 6,
+     "column": 19,
+     "cut": 0,
+     "put": [
+      "",
+      "extern \"C\" int getentropy(void*, size_t);"
+     ]
+    },
+    {
+     "line": 27,
+     "column": 15,
+     "cut": 22,
+     "put": [
+      "1;"
+     ]
+    },
+    {
+     "line": 27,
+     "column": 38,
+     "cut": 10,
+     "put": [
+      "// muse360: getentropy"
+     ]
+    },
+    {
+     "line": 51,
+     "column": 8,
+     "cut": 0,
+     "put": [
+      "for (uint32_t at = 0; at < length; at += 256)",
+      "            if (getentropy(data + at, length - at < 256 ? length - at : 256) != 0)",
+      "                return false;",
+      "        return true;",
+      "        "
+     ]
+    }
+   ]
+  }
+ ]
+}

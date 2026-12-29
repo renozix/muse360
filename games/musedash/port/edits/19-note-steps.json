@@ -1,0 +1,136 @@
+{
+ "why": "Los pasos de cada nota se copiaban enteros en cada milisegundo, casi siempre con los mismos valores. Ahora solo se copian en los extremos y cuando cambia el resultado.",
+ "changes": [
+  {
+   "name": "TimeNodeOrderFactory_CreateNoteTicks",
+   "sha256": "e345b6fc64fea6017ed787de249720f98979b543876c20a6eeb79e17b631a21b",
+   "edits": [
+    {
+     "line": 87,
+     "column": 0,
+     "cut": 70,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 90,
+     "column": 2,
+     "cut": 0,
+     "put": [
+      "if (V_4 <= 1 || V_4 == ___rightRange1) /* muse360: solo en los extremos */",
+      "\t\t"
+     ]
+    },
+    {
+     "line": 90,
+     "column": 82,
+     "cut": 4,
+     "put": [
+      "___md2"
+     ]
+    },
+    {
+     "line": 90,
+     "column": 137,
+     "cut": 0,
+     "put": [
+      "",
+      "\t\telse if (L_27->get_result_1() == 3) goto IL_00cc;"
+     ]
+    },
+    {
+     "line": 144,
+     "column": 0,
+     "cut": 70,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 147,
+     "column": 2,
+     "cut": 0,
+     "put": [
+      "if (V_6 <= 1 - ___leftRange0) /* muse360: solo en los extremos */",
+      "\t\t"
+     ]
+    },
+    {
+     "line": 147,
+     "column": 82,
+     "cut": 4,
+     "put": [
+      "___md2"
+     ]
+    },
+    {
+     "line": 147,
+     "column": 142,
+     "cut": 0,
+     "put": [
+      "",
+      "\t\telse if (L_48->get_result_1() == 4) goto IL_0138;",
+      "\t\telse L_48->set_result_1((uint8_t)4);"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TimeNodeOrderFactory_CreatePressingTimeNodeOrder",
+   "sha256": "b8770ae44343e7ef0659c9041ccd26b5ad1eb4be344f5e2c64c781ef44476e1b",
+   "edits": [
+    {
+     "line": 30,
+     "column": 0,
+     "cut": 69,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 32,
+     "column": 2,
+     "cut": 0,
+     "put": [
+      "if (V_1 <= 1 || V_1 == 50) /* muse360: solo en los extremos */",
+      "\t\t"
+     ]
+    },
+    {
+     "line": 32,
+     "column": 81,
+     "cut": 3,
+     "put": [
+      "___md0"
+     ]
+    },
+    {
+     "line": 69,
+     "column": 0,
+     "cut": 70,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 71,
+     "column": 2,
+     "cut": 0,
+     "put": [
+      "if (V_3 == -50) /* muse360: solo en los extremos */",
+      "\t\t"
+     ]
+    },
+    {
+     "line": 71,
+     "column": 82,
+     "cut": 4,
+     "put": [
+      "___md0"
+     ]
+    }
+   ]
+  }
+ ]
+}

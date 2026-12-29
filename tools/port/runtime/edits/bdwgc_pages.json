@@ -1,0 +1,728 @@
+{
+ "why": "Las páginas libres se devuelven al sistema. bdwgc sabe hacerlo (USE_MUNMAP), pero al servir una petición pequeña vuelve a pedir el bloque libre entero y, si no cabe, aborta. Aquí se devuelve de mayor a menor dejando 4 MB, se recupera solo el trozo que hace falta, al unir bloques no se pide nada y, si falta memoria, se busca otro bloque. El cuerpo de las tres funciones que devuelven y recuperan está en xenon_gc.c. GC_free_profile cuenta los bloques libres para el registro del motor. Además, el montón crece de 4 MB en 4 MB como mucho y no de 16 en 16, y la barrera de escritura no vuelve a anotar una página ya anotada. bdwgc es de sus autores: su aviso está en THIRD_PARTY_NOTICES.md.",
+ "changes": [
+  {
+   "file": "external/bdwgc/allchblk.c",
+   "sha256": "d2721e36ffa88ec1f747b9dc8e93de6462ce3d69c57321a7b071658d0920dbf7",
+   "edits": [
+    {
+     "line": 400,
+     "column": 3,
+     "cut": 5,
+     "put": [
+      "muse360:"
+     ]
+    },
+    {
+     "line": 400,
+     "column": 9,
+     "cut": 6,
+     "put": [
+      "los"
+     ]
+    },
+    {
+     "line": 400,
+     "column": 16,
+     "cut": 4,
+     "put": [
+      "bloques"
+     ]
+    },
+    {
+     "line": 400,
+     "column": 21,
+     "cut": 7,
+     "put": [
+      "libres"
+     ]
+    },
+    {
+     "line": 400,
+     "column": 29,
+     "cut": 4,
+     "put": [
+      "que"
+     ]
+    },
+    {
+     "line": 400,
+     "column": 34,
+     "cut": 8,
+     "put": [
+      "siguen"
+     ]
+    },
+    {
+     "line": 400,
+     "column": 43,
+     "cut": 7,
+     "put": [
+      "en memoria, por tamaños: de menos de 16, 32, 64, 128, 256 KiB, y mayores"
+     ]
+    },
+    {
+     "line": 400,
+     "column": 51,
+     "cut": 6,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 400,
+     "column": 58,
+     "cut": 2,
+     "put": [
+      "En"
+     ]
+    },
+    {
+     "line": 400,
+     "column": 61,
+     "cut": 12,
+     "put": [
+      "KiB."
+     ]
+    },
+    {
+     "line": 401,
+     "column": 0,
+     "cut": 1,
+     "put": [
+      "void GC_free_profile(unsigned "
+     ]
+    },
+    {
+     "line": 401,
+     "column": 3,
+     "cut": 3,
+     "put": [
+      "kib,"
+     ]
+    },
+    {
+     "line": 401,
+     "column": 7,
+     "cut": 6,
+     "put": [
+      "unsigned"
+     ]
+    },
+    {
+     "line": 401,
+     "column": 14,
+     "cut": 3,
+     "put": [
+      "*"
+     ]
+    },
+    {
+     "line": 401,
+     "column": 18,
+     "cut": 90,
+     "put": [
+      "count"
+     ]
+    },
+    {
+     "line": 403,
+     "column": 1,
+     "cut": 53,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 406,
+     "column": 10,
+     "cut": 19,
+     "put": [
+      "",
+      "",
+      "    for"
+     ]
+    },
+    {
+     "line": 408,
+     "column": 19,
+     "cut": 7,
+     "put": [
+      "i = 0; i < 6; ++i"
+     ]
+    },
+    {
+     "line": 408,
+     "column": 28,
+     "cut": 3,
+     "put": [
+      "kib[i]"
+     ]
+    },
+    {
+     "line": 408,
+     "column": 32,
+     "cut": 3,
+     "put": [
+      "="
+     ]
+    },
+    {
+     "line": 408,
+     "column": 36,
+     "cut": 4,
+     "put": [
+      "count[i]"
+     ]
+    },
+    {
+     "line": 408,
+     "column": 41,
+     "cut": 2,
+     "put": [
+      "="
+     ]
+    },
+    {
+     "line": 408,
+     "column": 44,
+     "cut": 437,
+     "put": [
+      "0;",
+      "    "
+     ]
+    },
+    {
+     "line": 426,
+     "column": 8,
+     "cut": 0,
+     "put": [
+      "unsigned size, k = 0;",
+      "        "
+     ]
+    },
+    {
+     "line": 427,
+     "column": 39,
+     "cut": 19,
+     "put": [
+      "",
+      "        size"
+     ]
+    },
+    {
+     "line": 429,
+     "column": 29,
+     "cut": 6,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 429,
+     "column": 37,
+     "cut": 8,
+     "put": [
+      "hhdr"
+     ]
+    },
+    {
+     "line": 429,
+     "column": 47,
+     "cut": 0,
+     "put": [
+      ">"
+     ]
+    },
+    {
+     "line": 429,
+     "column": 48,
+     "cut": 15,
+     "put": [
+      "hb_sz >> 10"
+     ]
+    },
+    {
+     "line": 430,
+     "column": 8,
+     "cut": 8,
+     "put": [
+      "while (k < 5 && size >= 16u << k) ++k;",
+      "        kib[k] += size;",
+      "        count[k]++;",
+      "      }",
+      "    }",
+      "}",
+      "",
+      "/* muse360: devuelve los bloques libres de mayor a menor, sin mirar su edad, hasta que queden XENON_GC_KEEP bytes libres en memoria. */",
+      "#ifndef XENON_GC_KEEP",
+      "# define XENON_GC_KEEP ((word)4 << 20)",
+      "#endif",
+      "GC_INNER void GC_unmap_old(void)",
+      "{",
+      "    int i;",
+      "",
+      "    for (i = N_HBLK_FLS; i >= 0; --i) {",
+      "      struct hblk * h;",
+      "      hdr * hhdr;",
+      "",
+      "      for (h = GC_hblkfreelist[i]; 0 != h; h"
+     ]
+    },
+    {
+     "line": 430,
+     "column": 27,
+     "cut": 17,
+     "put": [
+      "hb_next) {",
+      "        hhdr = HDR(h)"
+     ]
+    },
+    {
+     "line": 431,
+     "column": 12,
+     "cut": 0,
+     "put": [
+      "GC_large_free_bytes - GC_unmapped_bytes <= XENON_GC_KEEP) return;",
+      "        /* muse360: basta con que contenga una página entera de 64 KiB */",
+      "        if "
+     ]
+    },
+    {
+     "line": 431,
+     "column": 13,
+     "cut": 19,
+     "put": [
+      "!IS_MAPPED(hhdr)"
+     ]
+    },
+    {
+     "line": 431,
+     "column": 36,
+     "cut": 8,
+     "put": [
+      "(((word)h"
+     ]
+    },
+    {
+     "line": 431,
+     "column": 45,
+     "cut": 1,
+     "put": [
+      "+"
+     ]
+    },
+    {
+     "line": 431,
+     "column": 47,
+     "cut": 9,
+     "put": [
+      "0xFFFF"
+     ]
+    },
+    {
+     "line": 431,
+     "column": 57,
+     "cut": 14,
+     "put": [
+      " "
+     ]
+    },
+    {
+     "line": 432,
+     "column": 15,
+     "cut": 47,
+     "put": [
+      "~(word)0xFFFF"
+     ]
+    },
+    {
+     "line": 432,
+     "column": 64,
+     "cut": 20,
+     "put": [
+      "+"
+     ]
+    },
+    {
+     "line": 433,
+     "column": 19,
+     "cut": 1,
+     "put": [
+      "0x10000 > (((word)h +"
+     ]
+    },
+    {
+     "line": 433,
+     "column": 34,
+     "cut": 0,
+     "put": [
+      ") & ~(word)0xFFFF)) continue"
+     ]
+    },
+    {
+     "line": 433,
+     "column": 35,
+     "cut": 11,
+     "put": [
+      "",
+      "        "
+     ]
+    },
+    {
+     "line": 434,
+     "column": 29,
+     "cut": 2,
+     "put": [
+      "hhdr -> hb_sz"
+     ]
+    },
+    {
+     "line": 434,
+     "column": 33,
+     "cut": 11,
+     "put": [
+      "",
+      "        "
+     ]
+    },
+    {
+     "line": 435,
+     "column": 43,
+     "cut": 10,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 487,
+     "column": 12,
+     "cut": 0,
+     "put": [
+      "/* muse360: marcando por partes, la pila de marcado puede apuntar aún a un bloque liberado: hasta acabar no se devuelve */",
+      "            if (IS_MAPPED(hhdr) != IS_MAPPED(nexthdr) && GC_collection_in_progress()) {",
+      "              h = hhdr -> hb_next;",
+      "              continue;",
+      "            }",
+      "            "
+     ]
+    },
+    {
+     "line": 489,
+     "column": 16,
+     "cut": 2,
+     "put": [
+      "/*"
+     ]
+    },
+    {
+     "line": 489,
+     "column": 19,
+     "cut": 5,
+     "put": [
+      "muse360:"
+     ]
+    },
+    {
+     "line": 489,
+     "column": 25,
+     "cut": 1,
+     "put": [
+      "siempre"
+     ]
+    },
+    {
+     "line": 489,
+     "column": 27,
+     "cut": 9,
+     "put": [
+      "se"
+     ]
+    },
+    {
+     "line": 489,
+     "column": 37,
+     "cut": 41,
+     "put": [
+      "devuelve;"
+     ]
+    },
+    {
+     "line": 490,
+     "column": 40,
+     "cut": 28,
+     "put": [
+      "pedir"
+     ]
+    },
+    {
+     "line": 491,
+     "column": 18,
+     "cut": 4,
+     "put": [
+      "aquí"
+     ]
+    },
+    {
+     "line": 491,
+     "column": 23,
+     "cut": 1,
+     "put": [
+      "podría fallar */"
+     ]
+    },
+    {
+     "line": 494,
+     "column": 51,
+     "cut": 18,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 497,
+     "column": 14,
+     "cut": 2,
+     "put": [
+      "/*"
+     ]
+    },
+    {
+     "line": 497,
+     "column": 17,
+     "cut": 5,
+     "put": [
+      "muse360:"
+     ]
+    },
+    {
+     "line": 497,
+     "column": 23,
+     "cut": 1,
+     "put": [
+      "lo"
+     ]
+    },
+    {
+     "line": 497,
+     "column": 25,
+     "cut": 9,
+     "put": [
+      "mismo"
+     ]
+    },
+    {
+     "line": 497,
+     "column": 35,
+     "cut": 1,
+     "put": [
+      "del otro lado */"
+     ]
+    },
+    {
+     "line": 499,
+     "column": 68,
+     "cut": 206,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 549,
+     "column": 62,
+     "cut": 0,
+     "put": [
+      "",
+      "        GC_add_to_fl(h, hhdr); /* muse360: seguía marcado como libre sin estar en ninguna lista */"
+     ]
+    },
+    {
+     "line": 741,
+     "column": 24,
+     "cut": 37,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 741,
+     "column": 78,
+     "cut": 0,
+     "put": [
+      " /* muse360: nunca el bloque entero */"
+     ]
+    },
+    {
+     "line": 822,
+     "column": 20,
+     "cut": 0,
+     "put": [
+      "/* muse360: solo el trozo que hace falta; el resto sigue devuelto, en un bloque aparte. Primero se pide la memoria */",
+      "                    word total = hhdr -> hb_sz;",
+      "                    word part = (((word)hbp + size_needed + 0xFFFF) & ~(word)0xFFFF) - (word)hbp;",
+      "                    struct hblk * rest = (struct hblk *)((word)hbp + part);",
+      "                    hdr * rest_hdr = part + 0x10000 <= total ? GC_install_header(rest) : 0;",
+      "",
+      "                    if (0 == rest_hdr) part = total;",
+      "                    if (!"
+     ]
+    },
+    {
+     "line": 822,
+     "column": 49,
+     "cut": 0,
+     "put": [
+      "part)) {",
+      "                      if (0 != rest_hdr) GC_remove_header(rest);",
+      "                      continue;",
+      "                    }",
+      "                    if (0 != rest_hdr) {",
+      "                      GC_remove_from_fl_at("
+     ]
+    },
+    {
+     "line": 822,
+     "column": 53,
+     "cut": 0,
+     "put": [
+      ", n);",
+      "                      hhdr "
+     ]
+    },
+    {
+     "line": 822,
+     "column": 55,
+     "cut": 0,
+     "put": [
+      " "
+     ]
+    },
+    {
+     "line": 822,
+     "column": 60,
+     "cut": 0,
+     "put": [
+      " = part;",
+      "                      GC_add_to_fl(hbp, hhdr"
+     ]
+    },
+    {
+     "line": 822,
+     "column": 62,
+     "cut": 0,
+     "put": [
+      "",
+      "                      n = GC_hblk_fl_from_blocks(divHBLKSZ(part));",
+      "                      rest_hdr -> hb_sz = total - part;",
+      "                      rest_hdr -> hb_flags = WAS_UNMAPPED;",
+      "                      rest_hdr -> hb_last_reclaimed = hhdr -> hb_last_reclaimed;",
+      "                      GC_add_to_fl(rest, rest_hdr);",
+      "                    }"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "external/bdwgc/malloc.c",
+   "sha256": "b7f4bc64a870a8fd86346a12bfa0b5e1ebba23f2fc42829ff1306d3df73721af",
+   "edits": [
+    {
+     "line": 64,
+     "column": 39,
+     "cut": 0,
+     "put": [
+      "",
+      "#       ifdef USE_MUNMAP",
+      "            if (0 == h) { /* muse360: lo recién liberado puede unirse a bloques ya devueltos */",
+      "                GC_merge_unmapped();",
+      "                h = GC_allochblk(lb, k, flags);",
+      "            }",
+      "#       endif"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "external/bdwgc/os_dep.c",
+   "sha256": "ea340815ab3c782837543c30bda52e15b67bb2f85eb4ed324b277e9dc3cbe711",
+   "edits": [
+    {
+     "line": 2487,
+     "column": 1,
+     "cut": 5,
+     "put": [
+      "if"
+     ]
+    },
+    {
+     "line": 2487,
+     "column": 7,
+     "cut": 0,
+     "put": [
+      "defined("
+     ]
+    },
+    {
+     "line": 2487,
+     "column": 17,
+     "cut": 0,
+     "put": [
+      ") && !defined(XENON) /* en la consola, xenon_gc.c */"
+     ]
+    },
+    {
+     "line": 3079,
+     "column": 28,
+     "cut": 0,
+     "put": [
+      ";",
+      "    /* muse360: ya marcada; solo la limpia GC_read_dirty, con el mundo parado. */",
+      "    if (get_pht_entry_from_index(GC_dirty_pages, index)) return"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "external/bdwgc/include/private/gc_priv.h",
+   "sha256": "d8abe0e6e98eb30d002027a44146699352ad42cdb45704a530d79473cfec10d9",
+   "edits": [
+    {
+     "line": 374,
+     "column": 4,
+     "cut": 0,
+     "put": [
+      "ifdef XENON /* muse360: con 512 MB en total, crecer de 16 en 16 MB deja demasiado sin usar */",
+      "#     define MAXHINCR 1024",
+      "#   else",
+      "#     "
+     ]
+    },
+    {
+     "line": 374,
+     "column": 24,
+     "cut": 0,
+     "put": [
+      "",
+      "#   endif"
+     ]
+    },
+    {
+     "line": 2143,
+     "column": 11,
+     "cut": 4,
+     "put": [
+      "GC_bool"
+     ]
+    },
+    {
+     "line": 2143,
+     "column": 52,
+     "cut": 0,
+     "put": [
+      " /* muse360: FALSE si no hay memoria */"
+     ]
+    }
+   ]
+  }
+ ]
+}

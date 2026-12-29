@@ -1,0 +1,32 @@
+{
+ "why": "La reflexión comprueba en cada campo leído o escrito que su clase no sea genérica abierta. Se recuerdan las que ya se vio que están cerradas (shortcuts.h).",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "RuntimeType_get_ContainsGenericParameters",
+   "sha256": "e590116ea318c9ef0f91d639baf3efa5f6c6061fc428147ca30e9419fde4b092",
+   "edits": [
+    {
+     "line": 2,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\tif (muse_fast::type_closed(__this)) return (bool)0;",
+      ""
+     ]
+    },
+    {
+     "line": 82,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_fast::type_closed_keep(__this);",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

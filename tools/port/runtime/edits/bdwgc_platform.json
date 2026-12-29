@@ -1,0 +1,52 @@
+{
+ "why": "Presenta la consola a bdwgc: PowerPC con un sistema propio, XENON. La base de la pila principal la da xenon_gc.c, los datos estáticos no se registran y las páginas no se devuelven con mmap. bdwgc es de sus autores: su aviso está en THIRD_PARTY_NOTICES.md.",
+ "changes": [
+  {
+   "file": "external/bdwgc/include/private/gcconfig.h",
+   "sha256": "205ef535ac7c41984496ab4e91dcffa44f57da0a00a67958eae865589e8d92be",
+   "edits": [
+    {
+     "line": 663,
+     "column": 13,
+     "cut": 0,
+     "put": [
+      "__XSDK__) /* muse360 */",
+      "#   define POWERPC",
+      "#   define XENON",
+      "#   define mach_type_known",
+      "# endif",
+      "",
+      "# if defined("
+     ]
+    },
+    {
+     "line": 1114,
+     "column": 28,
+     "cut": 0,
+     "put": [
+      "",
+      "#   endif",
+      "#   ifdef XENON /* muse360 */",
+      "#     define OS_TYPE \"XENON\"",
+      "#     define CPP_WORDSZ 32",
+      "#     define ALIGNMENT 4",
+      "#     define NO_HANDLE_FORK",
+      "#     define GETPAGESIZE() 4096",
+      "#     define DATASTART ((ptr_t)ALIGNMENT) /* no se registran datos estáticos: GC_DONT_REGISTER_MAIN_STATIC_DATA */",
+      "#     define DATAEND ((ptr_t)ALIGNMENT)",
+      "      ptr_t xenon_get_stack_bottom(void);",
+      "#     define STACKBOTTOM xenon_get_stack_bottom()"
+     ]
+    },
+    {
+     "line": 3075,
+     "column": 76,
+     "cut": 0,
+     "put": [
+      " && !defined(XENON)"
+     ]
+    }
+   ]
+  }
+ ]
+}

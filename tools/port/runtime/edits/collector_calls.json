@@ -1,0 +1,82 @@
+{
+ "why": "Trato de libil2cpp con el recolector. La base de la pila de cada hilo sale de xenon_gc.c, porque bdwgc no la conoce en la consola y tomaba la dirección de una variable local; ahí se anotan también los hilos que entran y salen. El umbral mínimo entre recogidas sube a 4 MB: con el montón pequeño se recogía sin parar mientras se carga. Y GC.Collect no hace nada si desde la última recogida se reservó menos de 1 MB: el juego pide varias seguidas al cambiar de escena y cada una lo para de 150 a 250 ms.",
+ "changes": [
+  {
+   "file": "libil2cpp/gc/BoehmGC.cpp",
+   "sha256": "606cef5f1381ea79de964fa2e5822870db31cd80b3bf1a6a46386d9501cc7d28",
+   "edits": [
+    {
+     "line": 12,
+     "column": 35,
+     "cut": 0,
+     "put": [
+      ";",
+      "extern \"C\" char* xenon_get_stack_bottom(void);",
+      "extern \"C\" void xenon_gc_note_thread(void);",
+      "extern \"C\" void xenon_gc_forget_thread(void)"
+     ]
+    },
+    {
+     "line": 68,
+     "column": 12,
+     "cut": 0,
+     "put": [
+      ");",
+      "    // muse360: con el montón aún pequeño el umbral calculado es de pocos cientos de KB y se recolecta sin parar mientras se carga el catálogo.",
+      "    GC_set_min_bytes_allocd(4 << 20"
+     ]
+    },
+    {
+     "line": 183,
+     "column": 22,
+     "cut": 7,
+     "put": [
+      "xenon_get_stack_bottom()"
+     ]
+    },
+    {
+     "line": 188,
+     "column": 5,
+     "cut": 0,
+     "put": [
+      "",
+      "    xenon_gc_note_thread();"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 33,
+     "cut": 0,
+     "put": [
+      "();",
+      "    xenon_gc_forget_thread"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "libil2cpp/icalls/mscorlib/System/GC.cpp",
+   "sha256": "79a762a8872500ad04aa6a94e2e98735cd7f24391e27a30455d48f104af52cce",
+   "edits": [
+    {
+     "line": 9,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "extern \"C\" size_t GC_get_bytes_since_gc(void);",
+      ""
+     ]
+    },
+    {
+     "line": 36,
+     "column": 5,
+     "cut": 0,
+     "put": [
+      "",
+      "        if (GC_get_bytes_since_gc() < (1u << 20)) return;"
+     ]
+    }
+   ]
+  }
+ ]
+}

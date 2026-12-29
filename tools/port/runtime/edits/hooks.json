@@ -1,0 +1,54 @@
+{
+ "why": "Dos avisos para el motor: cuántas llamadas internas no tienen quien las atienda (muse_missing_icalls) y qué excepción se lanza, también las que el juego captura en silencio (muse_on_throw).",
+ "changes": [
+  {
+   "file": "libil2cpp/vm/InternalCalls.cpp",
+   "sha256": "961e98965e0bde8ab0a91bc805840f76af507fd84217a1a1537a3032729d6b46",
+   "edits": [
+    {
+     "line": 10,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "unsigned muse_missing_icalls;",
+      ""
+     ]
+    },
+    {
+     "line": 50,
+     "column": 8,
+     "cut": 0,
+     "put": [
+      "muse_missing_icalls++;",
+      "        "
+     ]
+    }
+   ]
+  },
+  {
+   "file": "libil2cpp/vm/Exception.cpp",
+   "sha256": "146d6b570d9f9464583e9d312a6bbd88654a62bb75d96cee8bfe93292a9a79ce",
+   "edits": [
+    {
+     "line": 22,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "void (*muse_on_throw)(Il2CppException*);",
+      ""
+     ]
+    },
+    {
+     "line": 64,
+     "column": 53,
+     "cut": 0,
+     "put": [
+      ");",
+      "        if (muse_on_throw != NULL)",
+      "            muse_on_throw(ex"
+     ]
+    }
+   ]
+  }
+ ]
+}
