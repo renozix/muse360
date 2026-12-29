@@ -1,12 +1,24 @@
 # muse360
 
 [![CI](https://github.com/RenoZix/muse360/actions/workflows/ci.yml/badge.svg)](https://github.com/RenoZix/muse360/actions/workflows/ci.yml)
+[![Port](docs/images/port-badge.svg)](docs/PORT_STATUS.md)
 
 Repositorio de trabajo para jugar en Xbox 360 la copia de Muse Dash que tengas instalada. Hoy contiene el motor descrito abajo y la investigación de un port directo del juego ([docs/RESEARCH.md](docs/RESEARCH.md), secciones 9 a 13). El estado del port está en [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
 
 Motor de juego de ritmo 2D para Xbox 360 (RGH/JTAG), con un conversor que prepara en el PC las canciones de la copia de Muse Dash que tengas instalada en Steam.
 
 Estado: el conversor (hito M0) genera packs desde la copia instalada y el runtime (hito M1) los juega en PC. El juego y un programa de mediciones compilan para Xbox 360 y corren en el emulador Xenia. El programa de mediciones corrió en una consola con RGH y con sus resultados se decidió seguir con xsdk. El juego ya corrió en la consola con el pack de demostración; de M3 faltan un pack convertido y la calibración del desfase.
+
+## Progreso del port
+
+<a href="docs/PORT_STATUS.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/port-progress-dark.svg">
+    <img src="docs/images/port-progress-light.svg" alt="Gráfico con el progreso del port directo, parte por parte. Los mismos datos están en la tabla de docs/PORT_STATUS.md.">
+  </picture>
+</a>
+
+Es el port que ejecuta el código del propio juego, desde la copia de cada usuario. Su motor todavía no está en este repositorio. Qué falta en cada parte: [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
 
 ## Qué es y qué no es
 

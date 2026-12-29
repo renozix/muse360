@@ -4,7 +4,7 @@ Actualizado el 2026-12-29. El método y las mediciones están en [RESEARCH.md](R
 
 El port ejecuta en la Xbox 360 el código de una compilación del juego de diciembre de 2021, a partir de la copia de cada usuario, sobre un motor nativo escrito de nuevo. **Ese motor y las herramientas de conversión todavía no están en este repositorio**: antes hay que separarlos de los archivos que se generan a partir del juego y de Unity.
 
-Los porcentajes son una estimación del trabajo hecho en cada parte, no una medición.
+Los porcentajes son una estimación del trabajo hecho en cada parte, no una medición. De esta tabla sale el gráfico del README: después de cambiarla, corre `python tools/ci/progress.py`.
 
 | Parte | Hecho | Qué falta |
 |---|---|---|
@@ -15,8 +15,8 @@ Los porcentajes son una estimación del trabajo hecho en cada parte, no una medi
 | Mandos, perfil y partidas | 90 % | desconexión del perfil a mitad de una partida |
 | Canciones gratuitas | 84 % | 27 de los 172 charts están en dos álbumes que el juego entrega por red |
 | Fluidez | 80 % | confirmar en la consola la lista de canciones a 60 fps |
-| Tiempos de carga | 60 % | en la consola, entrar a una canción tarda de 2 a 7 s y volver a la lista, unos 6 s; hay una mejora sin confirmar en ella |
 | Pruebas en la consola | 65 % | recorrer todas las canciones y sesiones más largas |
+| Tiempos de carga | 60 % | en la consola, entrar a una canción tarda de 2 a 7 s y volver a la lista, unos 6 s; hay una mejora sin confirmar en ella |
 
 En conjunto, alrededor del 85 %.
 
