@@ -10,7 +10,9 @@
 
 bool muse_is_main_thread();
 uint32_t muse_fast_frame();
-extern "C" bool muse_same_source;
+int muse_sent_begin();
+void muse_sent_end(int scope);
+bool muse_canvas_renderer_set_lists(Il2CppObject* renderer, Il2CppObject* const lists[8], Il2CppObject* indices);
 
 namespace muse_fast
 {
@@ -102,8 +104,72 @@ inline void names_keep(void* catalog, int32_t version, int32_t count, String_t* 
 	for (int i = 0; i < 4; i++) k->handles[i] = all[i] != NULL ? il2cpp_gchandle_new((Il2CppObject*)all[i], false) : 0;
 }
 
-// La colección copia unas cien veces la misma marca apagada: entre una copia y la siguiente no corre código que pueda cambiarla.
-struct SameSource { ~SameSource() { muse_same_source = false; } void again() { muse_same_source = muse_is_main_thread(); } };
+// La colección copia unas cien veces la misma marca apagada, y el filtro una celda por canción y tres objetos por álbum: entre una copia y la
+// siguiente no corre código que pueda cambiar los modelos, así que cada uno se prepara una vez.
+struct SameSource
+{
+	int scope;
+	SameSource() : scope(muse_sent_begin()) {}
+	~SameSource() { muse_sent_end(scope); }
+	void done() { muse_sent_end(scope); scope = 0; }
+};
+
+// La reflexión comprueba en cada campo leído o escrito que su clase no sea genérica abierta, y para eso pedía la lista de sus tipos. Solo se
+// recuerdan las que ya se vio que están cerradas; de una clase a otra no cambia nunca. Una palabra por fila: vale en cualquier hilo.
+inline const void** closed_slot(const void* type) { static const void* known[256]; return &known[((uintptr_t)type >> 4) & 255]; }
+inline bool type_closed(void* type) { const void* t = ((Il2CppReflectionType*)type)->type; return __atomic_load_n(closed_slot(t), __ATOMIC_RELAXED) == t; }
+inline void type_closed_keep(void* type) { const void* t = ((Il2CppReflectionType*)type)->type; __atomic_store_n(closed_slot(t), t, __ATOMIC_RELAXED); }
+
+// Las casillas de la colección preguntan con fórmulas Find(a,b,'clave'): el dato de esa clave en el elemento b de la lista a. Devuelve la
+// clave, o NULL si la fórmula es otra o no es de solo letras; entonces la resuelve el intérprete de siempre.
+inline String_t* find_key(String_t* formula)
+{
+	enum { KEYS = 32 };
+	static String_t* keys[KEYS];
+	static int used;
+	if (formula == NULL || !muse_is_main_thread()) return NULL;
+	const uint16_t* c = chars(formula); const int32_t n = length(formula);
+	const char* const shape = "Find(a,b,'";
+	int32_t at = 0;
+	for (const char* s = shape; *s != 0; s++)
+	{
+		while (s != shape && s > shape + 4 && at < n && c[at] == ' ') at++;
+		if (at >= n || c[at++] != (uint16_t)*s) return NULL;
+	}
+	const int32_t from = at;
+	while (at < n && ((c[at] >= 'a' && c[at] <= 'z') || (c[at] >= 'A' && c[at] <= 'Z'))) at++;
+	const int32_t size = at - from;
+	if (size == 0 || at >= n || c[at++] != '\'') return NULL;
+	while (at < n && c[at] == ' ') at++;
+	if (at != n - 1 || c[at] != ')') return NULL;
+	for (int i = 0; i < used; i++) if (length(keys[i]) == size && memcmp(chars(keys[i]), c + from, (size_t)size * 2) == 0) return keys[i];
+	if (used == KEYS) return NULL;
+	String_t* key = (String_t*)il2cpp_string_new_utf16((const Il2CppChar*)(c + from), size);
+	il2cpp_gchandle_new((Il2CppObject*)key, false);
+	return keys[used++] = key;
+}
+// 1: el elemento está en *item. 0: el índice se sale, que daba una excepción y NULL. -1: no es una List<T> de objetos con un entero.
+inline int find_item(void* list, void* index, RuntimeObject** item)
+{
+	if (list == NULL || index == NULL) return -1;
+	Il2CppClass *k = il2cpp_object_get_class((Il2CppObject*)list), *i = il2cpp_object_get_class((Il2CppObject*)index);
+	if (strcmp(il2cpp_class_get_name(k), "List`1") != 0 || strcmp(il2cpp_class_get_namespace(k), "System.Collections.Generic") != 0) return -1;
+	if (strcmp(il2cpp_class_get_name(i), "Int32") != 0 || strcmp(il2cpp_class_get_namespace(i), "System") != 0) return -1;
+	const ColumnList* l = (const ColumnList*)list;
+	if (l->items == NULL || il2cpp_class_is_valuetype(il2cpp_class_get_element_class(il2cpp_object_get_class((Il2CppObject*)l->items)))) return -1;
+	const int32_t at = *(const int32_t*)il2cpp_object_unbox((Il2CppObject*)index);
+	if ((uint32_t)at >= (uint32_t)l->size) return 0;
+	*item = (RuntimeObject*)cells(l->items)[at];
+	return 1;
+}
+
+// Cada elemento de la interfaz pasaba su geometría por una malla compartida, canal a canal, y se volvía a leer de ella.
+template<class R, class V> bool send_mesh(R* renderer, V* v)
+{
+	Il2CppObject* const lists[8] = { (Il2CppObject*)v->get_m_Positions_0(), (Il2CppObject*)v->get_m_Colors_1(), (Il2CppObject*)v->get_m_Uv0S_2(), (Il2CppObject*)v->get_m_Uv1S_3(),
+		(Il2CppObject*)v->get_m_Uv2S_4(), (Il2CppObject*)v->get_m_Uv3S_5(), (Il2CppObject*)v->get_m_Normals_6(), (Il2CppObject*)v->get_m_Tangents_7() };
+	return muse_canvas_renderer_set_lists((Il2CppObject*)renderer, lists, (Il2CppObject*)v->get_m_Indices_8());
+}
 
 inline bool simple(String_t* pattern) { return pattern != NULL && simple(chars(pattern), length(pattern)); }
 inline bool match(String_t* pattern, String_t* text) { return match(chars(pattern), length(pattern), chars(text), length(text)); }
