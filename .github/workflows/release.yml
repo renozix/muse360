@@ -53,12 +53,12 @@ jobs:
       - name: Compilar y probar
         run: powershell -ExecutionPolicy Bypass -File tools\build_runtime.ps1 -Test
       - run: python tools/convert/muse360_convert.py demo
-      - run: local\build\Release\muse360_headless.exe local\demo\demo.mpk --autoplay --batch --mute --expect-perfect
+      - run: out\build\Release\muse360_headless.exe out\demo\demo.mpk --autoplay --batch --mute --expect-perfect
       - run: python tools/ci/package.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
-          path: local/release
+          path: out/release
           if-no-files-found: error
           retention-days: 5
 

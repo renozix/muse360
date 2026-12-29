@@ -12,7 +12,7 @@ Un cambio con cualquiera de estas cosas no se acepta, y hay que retirarlo tambi�
 - Código que finja una compra, un DLC o una cuenta, o que abra contenido de pago.
 - Código copiado de un proyecto sin licencia. Leerlo para entenderlo está bien; copiarlo, no.
 
-Las salidas de los programas van a `local/`, que no se versiona. Las pruebas usan datos sintéticos.
+Las salidas de los programas van a `out/`, que no se versiona. Las pruebas usan datos sintéticos.
 
 ## Preparar el entorno
 
@@ -41,8 +41,8 @@ python -m unittest discover -s tests/save -t tests/save
 powershell -ExecutionPolicy Bypass -File tools\build_runtime.ps1 -Test
 .venv\Scripts\python -m unittest discover -s tests/runtime -t tests/runtime
 .venv\Scripts\python tools\convert\muse360_convert.py demo
-local\build\Release\muse360_headless.exe local\demo\demo.mpk --autoplay --batch --mute --expect-perfect
-local\build\Release\muse360_headless.exe local\demo\demo.mpk --robot --batch --mute --expect-perfect
+out\build\Release\muse360_headless.exe out\demo\demo.mpk --autoplay --batch --mute --expect-perfect
+out\build\Release\muse360_headless.exe out\demo\demo.mpk --robot --batch --mute --expect-perfect
 ```
 
 Un cambio en `runtime/core`, `runtime/app` o `runtime/plat/x360` se compila además para la consola con `tools\build_x360.ps1`. La integración continua no lo hace, porque necesita el toolchain: di en el pull request si pudiste hacerlo.

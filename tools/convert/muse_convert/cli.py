@@ -11,8 +11,8 @@ from . import convert, demo, locate, pack, scan as scan_mod
 from .errors import ConvertError, InstallNotFound
 from .source import Source
 
-DEFAULT_OUT = "local/packs"
-DEMO_OUT = "local/demo"
+DEFAULT_OUT = "out/packs"
+DEMO_OUT = "out/demo"
 
 # Códigos de salida: 0 correcto, 1 el pack o el recorrido tienen problemas,
 # 2 error esperado (datos, argumentos, archivos), 3 fallo interno del conversor.
@@ -50,12 +50,12 @@ def _warn_if_versionable(*targets):
             return
         for target in targets:
             target = Path(target).resolve()
-            if root not in target.parents or (root / "local") in target.parents:
+            if root not in target.parents or (root / "out") in target.parents:
                 continue
             if _git_ignores(root, target):
                 continue
             print("aviso: %s contiene datos derivados del juego y está dentro del repositorio; "
-                  "no lo versiones. La carpeta local/ está pensada para esto." % target,
+                  "no lo versiones. La carpeta out/ está pensada para esto." % target,
                   file=sys.stderr)
     except (OSError, ValueError):
         pass    # un aviso nunca debe impedir el trabajo

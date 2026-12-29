@@ -64,7 +64,7 @@ Las [releases](https://github.com/RenoZix/muse360/releases) traen el runtime par
 
 ## Conversor
 
-Lee la copia instalada en solo lectura y escribe en `local/`, que no se versiona.
+Lee la copia instalada en solo lectura y escribe en `out/`, que no se versiona.
 
 Preparación, una vez:
 
@@ -91,10 +91,10 @@ Uso:
 | `locate` | muestra la instalación encontrada |
 | `songs` | lista las canciones y sus dificultades |
 | `chart <canción>` | escribe solo el `chart.json` |
-| `pack <canción>` | escribe el `chart.json` y el `.mpk` en `local/packs` |
+| `pack <canción>` | escribe el `chart.json` y el `.mpk` en `out/packs` |
 | `verify <pack> --chart <json>` | valida un pack y lo compara con su chart |
 | `scan` | lee todos los charts y cuenta notas y fallos |
-| `demo` | genera el pack de demostración original en `local/demo` |
+| `demo` | genera el pack de demostración original en `out/demo` |
 
 `<canción>` es el uid, el nombre del chart o el título exacto. La instalación se busca en Steam. Para fijarla a mano, usa la variable `MUSE360_GAME_DIR` o la opción `--game <carpeta>`, que va antes del subcomando:
 
@@ -104,7 +104,7 @@ Uso:
 
 Si la carpeta indicada no es una instalación válida, el conversor se detiene; no busca otra copia.
 
-El conversor nunca escribe dentro de la carpeta del juego ni de la biblioteca de Steam. Los `chart.json` y las listas de canciones contienen datos del juego: déjalos en `local/`.
+El conversor nunca escribe dentro de la carpeta del juego ni de la biblioteca de Steam. Los `chart.json` y las listas de canciones contienen datos del juego: déjalos en `out/`.
 
 Códigos de salida: 0 correcto; 1 `verify` encontró diferencias o `scan` encontró charts ilegibles; 2 error de datos, de argumentos o de archivos; 3 fallo interno del conversor.
 
@@ -134,7 +134,7 @@ Hace falta Visual Studio con la carga de trabajo de C++ (trae CMake y Ninja). No
 powershell -ExecutionPolicy Bypass -File tools\build_runtime.ps1 -Test
 ```
 
-Compila en `local\build\Release` y corre las pruebas. Deja dos programas con el mismo código de juego:
+Compila en `out\build\Release` y corre las pruebas. Deja dos programas con el mismo código de juego:
 
 | Programa | Uso |
 |---|---|
@@ -143,9 +143,9 @@ Compila en `local\build\Release` y corre las pruebas. Deja dos programas con el 
 
 ```powershell
 .venv\Scripts\python tools\convert\muse360_convert.py demo
-local\build\Release\muse360.exe local\demo\demo.mpk
-local\build\Release\muse360.exe local\demo\demo.mpk --autoplay
-local\build\Release\muse360_headless.exe local\demo\demo.mpk --autoplay --batch --expect-perfect
+out\build\Release\muse360.exe out\demo\demo.mpk
+out\build\Release\muse360.exe out\demo\demo.mpk --autoplay
+out\build\Release\muse360_headless.exe out\demo\demo.mpk --autoplay --batch --expect-perfect
 ```
 
 Teclas: F, D o S para el carril BASE; J, K o L para el ALTO; Enter para empezar; Esc para salir; flechas para ajustar los desfases. Las reglas están en [docs/GAMEPLAY.md](docs/GAMEPLAY.md).
@@ -181,7 +181,7 @@ Hace falta Debian en WSL 2 con el toolchain de [xsdk](https://github.com/xenoswo
 powershell -ExecutionPolicy Bypass -File tools\build_x360.ps1
 ```
 
-Deja en `local\x360\` dos carpetas listas para copiar a una memoria USB o al disco de la consola:
+Deja en `out\x360\` dos carpetas listas para copiar a una memoria USB o al disco de la consola:
 
 | Carpeta | Qué es |
 |---|---|
@@ -190,10 +190,10 @@ Deja en `local\x360\` dos carpetas listas para copiar a una memoria USB o al dis
 
 En la consola no hay línea de órdenes: el pack y las opciones se escriben en `muse360.args`, junto al programa. Sin ese archivo se juega `demo.mpk`.
 
-Prueba de humo en Xenia Canary, que tiene que estar en `local\tools\xenia_canary`:
+Prueba de humo en Xenia Canary, con una copia portátil (con un archivo `portable.txt` junto a `xenia_canary.exe`):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\xenia_smoke.ps1 -Xex local\x360\muse360\muse360.xex -GameArgs "demo.mpk --autoplay --batch --expect-perfect"
+powershell -ExecutionPolicy Bypass -File tools\xenia_smoke.ps1 -Xenia <carpeta>\xenia_canary.exe -Xex out\x360\muse360\muse360.xex -GameArgs "demo.mpk --autoplay --batch --expect-perfect"
 ```
 
 Xenia no imita la salida de vídeo de xsdk: la ventana queda en negro y el programa dibuja fuera de pantalla. Sirve para ver que no se cuelga; tiempos, memoria y audio se validan en la consola.
@@ -213,7 +213,7 @@ Opciones:
 | `--per-group N` | bundles muestreados por grupo (0 para todos) |
 | `--full` | censo completo |
 | `--deep NOMBRE ...` | detalle de formatos del primer bundle cuyo nombre contenga `NOMBRE` |
-| `--json RUTA` | guarda el resultado; usa una ruta dentro de `local/` |
+| `--json RUTA` | guarda el resultado; usa una ruta dentro de `out/` |
 | `--top N` | grupos que se listan, de mayor a menor tamaño (45 por defecto; 0 para no listar ninguno) |
 | `--workers N` | procesos en paralelo |
 

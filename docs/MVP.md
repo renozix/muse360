@@ -60,7 +60,7 @@ Hecho cuando:
 
 Estado: terminado en PC el 2026-12-24. Las reglas de juego están en [GAMEPLAY.md](GAMEPLAY.md).
 
-Resultado medido en el equipo de desarrollo:
+Resultado medido:
 
 | Prueba | Resultado |
 |---|---|

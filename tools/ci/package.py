@@ -1,4 +1,4 @@
-"""Hace los archivos de una versión en local/release.
+"""Hace los archivos de una versión en out/release.
 
     python tools/ci/package.py
 
@@ -35,7 +35,7 @@ Hace falta Python 3.11 o posterior y ffmpeg en el PATH. En una terminal, desde e
     .venv\\Scripts\\python tools/convert/muse360_convert.py songs
     .venv\\Scripts\\python tools/convert/muse360_convert.py pack <canción> --difficulty 2
 
-Los packs quedan en local/packs. La instalación del juego se busca en Steam; si no aparece, indícala con
+Los packs quedan en out/packs. La instalación del juego se busca en Steam; si no aparece, indícala con
 --game "<carpeta del juego>" antes del subcomando. El conversor solo la lee.
 
 Los packs salen de tu copia del juego: no los compartas.
@@ -66,9 +66,9 @@ def write_zip(path, entries):
 
 def pc_entries(root, version):
     top = "muse360-%s-windows-x64/" % version
-    build = root / "local" / "build" / "Release"
+    build = root / "out" / "build" / "Release"
     files = {name: build / name for name in ("muse360.exe", "muse360_headless.exe")}
-    files["demo.mpk"] = root / "local" / "demo" / "demo.mpk"
+    files["demo.mpk"] = root / "out" / "demo" / "demo.mpk"
     files.update({name: root / name for name in LEGAL})
     entries = [(top + name, path.read_bytes()) for name, path in files.items()]
     entries.append((top + "LEEME.txt", windows_text(README_PC % version)))
@@ -86,7 +86,7 @@ def converter_entries(root, version):
 
 def main():
     version = Project().check()
-    out = ROOT / "local" / "release"
+    out = ROOT / "out" / "release"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     write_zip(out / ("muse360-%s-windows-x64.zip" % version), pc_entries(ROOT, version))
