@@ -10,16 +10,24 @@ Los porcentajes son una estimación del trabajo hecho en cada parte, no una medi
 |---|---|---|
 | Código del juego convertido a PowerPC | 98 % | nada conocido que impida jugar |
 | Motor: objetos, escenas, guiones y memoria | 95 % | pausas del recolector durante las cargas |
-| Dibujo, animación, partículas e interfaz | 90 % | confirmar en la consola los últimos arreglos |
+| Dibujo, animación, partículas e interfaz | 92 % | recorrer en la consola todas las pantallas y escenarios |
 | Sonido | 90 % | calibrar el desfase entre audio e imagen |
 | Mandos, perfil y partidas | 90 % | desconexión del perfil a mitad de una partida |
 | Canciones gratuitas | 84 % | 27 de los 172 charts están en dos álbumes que el juego entrega por red |
-| Fluidez | 80 % | confirmar en la consola la lista de canciones a 60 fps |
-| Pruebas en la consola | 65 % | recorrer todas las canciones y sesiones más largas |
-| Tiempos de carga | 60 % | en la consola, entrar a una canción tarda de 2 a 7 s y volver a la lista, unos 6 s; hay una mejora sin confirmar en ella |
+| Fluidez | 87 % | confirmar en la consola el arreglo de los tirones al abrir menús |
+| Pruebas en la consola | 70 % | recorrer todas las canciones y sesiones más largas |
+| Tiempos de carga | 65 % | en la consola, entrar a una canción tarda unos 5 s y volver a la lista, unos 4,5 |
 
-En conjunto, alrededor del 85 %.
+En conjunto, alrededor del 87 %.
 
-Medido en una consola con RGH el 2026-12-26: unos 50 minutos de juego, once partidas a 59 fotogramas por segundo y ningún cierre. La lista de canciones iba a 30; el arreglo solo se ha visto en el emulador, que no permite medirlo.
+Medido en una consola con RGH el 2026-12-29: la lista de canciones va a 60 fotogramas por segundo (antes, a 30) y las canciones a 59, y el registro no tiene fallos. La sesión más larga hasta ahora, del 2026-12-26, fue de unos 50 minutos y once partidas.
 
-Al volver a la lista, la primera de las dos paradas baja un 40 % en el emulador (de 1055 a 645 ms). Un tercio de esa parada se iba en buscar los recursos de una carpeta entre todos los del juego, una vez por cada disco, y una cuarta parte en preparar unas cien veces el mismo objeto antes de copiarlo.
+En esa misma prueba, abrir algunos menús paraba el juego: de la pantalla inicial a la lista, 0,8 s; el filtro de canciones, 2,9 s la primera vez y 0,9 las siguientes; la colección, unos 0,25 s en cada entrada. El arreglo solo se ha visto en el emulador, donde esas paradas bajan entre un 25 y un 60 %:
+
+| Menú | Antes | Ahora |
+|---|---|---|
+| De la pantalla inicial a la lista | 316 ms | 162 ms |
+| Filtro de canciones, primera vez | 944 ms | 623 ms |
+| Filtro de canciones, siguientes | 318 ms | 130 ms |
+| Colección, primera vez | 206 ms | 156 ms |
+| Colección, siguientes | 77 a 91 ms | 49 ms |
