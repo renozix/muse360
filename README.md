@@ -37,6 +37,10 @@ Estado: el conversor (hito M0) genera packs desde la copia instalada y el runtim
 - Lectura de datos con UnityPy; los bundles traen typetree, así que no hacen falta los DLL del juego.
 - MVP: una canción completa en consola a 60 fps, con audio PCM y sin animación esquelética.
 
+## Descargas
+
+Las [releases](https://github.com/RenoZix/muse360/releases) traen el runtime para Windows, con un pack de demostración original, y el conversor. El programa para Xbox 360 hay que compilarlo ([docs/X360.md](docs/X360.md)). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+
 ## Conversor
 
 Lee la copia instalada en solo lectura y escribe en `local/`, que no se versiona.

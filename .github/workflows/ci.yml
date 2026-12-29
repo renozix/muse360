@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -20,8 +21,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - run: python3 tools/ci/check_repo.py
+      - run: python3 tools/ci/release.py check
+      - run: python3 -m unittest discover -s tests/ci -t tests/ci
+      # En un pull request se prueba la mezcla con la rama de destino: HEAD^1 es esa rama.
+      - name: Versión, título y descripción del pull request
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          python3 tools/ci/release.py pr HEAD^1
+          python3 tools/ci/release.py text
 
   conversor:
     name: Conversor
@@ -62,3 +75,4 @@ jobs:
       - run: python tools/convert/muse360_convert.py demo
       - run: local\build\Release\muse360_headless.exe local\demo\demo.mpk --autoplay --batch --mute --expect-perfect
       - run: local\build\Release\muse360_headless.exe local\demo\demo.mpk --robot --batch --mute --expect-perfect
+      - run: python tools/ci/package.py

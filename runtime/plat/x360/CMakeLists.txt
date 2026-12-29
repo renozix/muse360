@@ -46,6 +46,8 @@ target_link_libraries(muse360 PRIVATE muse_app muse_core Threads::Threads)
 target_link_options(muse360 PRIVATE -Wl,--wrap=main)
 # Escribe muse360_shaders.h con rect_vert, rect_frag, tex_vert y tex_frag.
 xsdk_add_shaders(muse360 ${MUSE_SHADERS})
-xsdk_add_xex(muse360 TITLE_ID 0x54453336 NAME "Muse360" VERSION 0.3.0.0)
+# La versión es la del proyecto; el XEX pide cuatro cifras.
+file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/../../../VERSION" MUSE_VERSION LIMIT_COUNT 1)
+xsdk_add_xex(muse360 TITLE_ID 0x54453336 NAME "Muse360" VERSION ${MUSE_VERSION}.0)
 
 add_subdirectory(probe)

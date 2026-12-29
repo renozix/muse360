@@ -8,6 +8,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(MSVC)
+    # Biblioteca de C++ dentro del programa: así corre en un Windows sin el paquete de Visual C++.
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     # El núcleo no usa excepciones: se quita el /EHsc que CMake pone por defecto.
     string(REPLACE "/EHsc" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
     add_compile_options(/W4 /WX /utf-8 /permissive- /EHs-c- /GR-)

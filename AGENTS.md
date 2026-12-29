@@ -48,7 +48,7 @@ Cada tarea va de principio a fin sin esperar una aprobación: rama, cambio, prue
 3. **Cambio.** Solo lo que pide la tarea, con su prueba si cambia el comportamiento y con los documentos al día.
 4. **Comprobar en el equipo.** `python tools/ci/check_repo.py` y lo que pida la sección "Verificación" para lo que has tocado. No sigas con una prueba en rojo ni la desactives para que pase.
 5. **Commit.** Mensaje convencional en español (`fix: ...`). Añade los archivos por su nombre y revisa `git diff --cached` antes.
-6. **Pull request.** Sube la rama y ábrelo con la plantilla rellena, incluido lo que no pudiste probar:
+6. **Pull request.** El título es un commit convencional: decide la versión siguiente ([CONTRIBUTING.md](CONTRIBUTING.md), "Versiones"). Sube la rama y ábrelo con la plantilla rellena, incluido lo que no pudiste probar:
    ```
    git push -u origin HEAD
    gh pr create --base main --title "fix: ..." --body-file <archivo>
@@ -67,7 +67,7 @@ Solo se para a preguntar al dueño en estos casos:
 - La tarea contradice `docs/DECISIONS.md` o abre una decisión de rumbo.
 - La integración continua falla tres veces por la misma causa.
 
-Nunca: subir directo a `main`, `git push --force` sobre una rama ajena, saltarse una comprobación, usar permisos de administrador para entrar sin ella, ni hacer *merge* de un pull request de otra persona. Los de colaboradores los decide el dueño.
+Nunca: subir directo a `main`, `git push --force` sobre una rama ajena, saltarse una comprobación, usar permisos de administrador para entrar sin ella, ni hacer *merge* de un pull request de otra persona. Los de colaboradores los decide el dueño, y también cuándo se integra el pull request de versión (`chore: publicar la versión ...`), que mantiene un flujo: no lo edites ni lo integres sin que lo pida.
 
 ## Convenciones
 
