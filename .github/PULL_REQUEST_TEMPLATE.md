@@ -5,6 +5,7 @@
 ## Cómo se probó
 
 - [ ] Pruebas del conversor
+- [ ] Pruebas de la partida de PC
 - [ ] Runtime en PC, con `--autoplay` y con `--robot`
 - [ ] Compila para Xbox 360
 - [ ] Probado en Xenia

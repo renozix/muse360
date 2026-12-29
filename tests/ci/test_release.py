@@ -166,6 +166,7 @@ class RepositoryTest(unittest.TestCase):
     def test_converter_files(self):
         names = [name for name, _ in package.converter_entries(ROOT, "1.2.3")]
         self.assertIn("muse360-1.2.3-conversor/tools/convert/muse360_convert.py", names)
+        self.assertIn("muse360-1.2.3-conversor/tools/save/muse360_save.py", names)
         self.assertIn("muse360-1.2.3-conversor/LICENSE", names)
         self.assertIn("muse360-1.2.3-conversor/LEEME.txt", names)
         self.assertFalse([name for name in names if "local/" in name or "__pycache__" in name])

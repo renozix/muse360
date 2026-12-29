@@ -15,6 +15,7 @@ Muse360: motor de ritmo 2D para Xbox 360 (RGH/JTAG) más un conversor en PC que 
 - `docs/PACK_FORMAT.md`: formato binario del pack.
 - `docs/CHART_FORMAT.md`: chart intermedio y origen de cada dato.
 - `docs/GAMEPLAY.md`: reglas de juego, mandos y autoplay.
+- `docs/SAVE.md`: herramienta que pasa la partida de PC al port (`tools/save`).
 - `docs/X360.md`: toolchain de consola, programa de mediciones, backend de Xbox 360 y resultados.
 
 ## Reglas obligatorias
@@ -73,7 +74,7 @@ Nunca: subir directo a `main`, `git push --force` sobre una rama ajena, saltarse
 ## Convenciones
 
 - Documentación y comentarios en español. Identificadores en inglés.
-- Python 3.11, sin dependencias en `tools/census`.
+- Python 3.11, sin dependencias en `tools/census` ni en `tools/save`.
 - `runtime/core`, `runtime/app` y `runtime/plat/plat.h` usan C++ conservador: sin `enum class`, sin inicialización con llaves, sin `snprintf`, sin excepciones en el camino de juego.
 - Ningún `#ifdef` de plataforma fuera de `runtime/plat`.
 - `engine/` es otro repositorio: un cambio en el motor va primero en un pull request de muse360-engine y después en otro de aquí que mueve el submódulo a un commit de su `main` (`docs/ENGINE.md`, "Cambiar el motor"). Nunca se copian sus archivos aquí.
@@ -108,6 +109,13 @@ Pruebas del conversor:
 
 ```
 .venv/Scripts/python -m unittest discover -s tests/convert -t tests/convert
+```
+
+Partida de PC al port (sin argumentos abre la ventana) y sus pruebas:
+
+```
+python tools/save/muse360_save.py --port "<carpeta del port>" --dry-run
+python -m unittest discover -s tests/save -t tests/save
 ```
 
 Runtime en PC (compila en `local/build/Release` y corre las pruebas en C++):
