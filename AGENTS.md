@@ -9,7 +9,7 @@ Muse360: motor de ritmo 2D para Xbox 360 (RGH/JTAG) más un conversor en PC que 
 - `docs/RESEARCH.md`: datos medidos y fuentes.
 - `docs/DECISIONS.md`: decisiones tomadas y abiertas.
 - `docs/PORT_STATUS.md`: qué funciona del port directo y qué falta.
-- `docs/ENGINE.md`: motor del port directo (`engine/`, submódulo de [muse360-engine](https://github.com/RenoZix/muse360-engine), y `games/musedash/`).
+- `docs/ENGINE.md`: motor del port directo (`engine/` y `games/musedash/`).
 - `docs/MVP.md`: etapas y criterios de terminado. Cada etapa se cita por su nombre, sin códigos ni números.
 - `docs/ARCHITECTURE.md`: piezas, capa de plataforma, reglas de código.
 - `docs/PACK_FORMAT.md`: formato binario del pack.
@@ -46,7 +46,7 @@ Cada tarea va de principio a fin sin esperar una aprobación: rama, cambio, prue
    git fetch origin
    git switch -c fix/tema-corto origin/main
    ```
-   Si hay otro trabajo en curso en la misma carpeta, usa un árbol aparte: `git worktree add ../muse360-tema-corto -b fix/tema-corto origin/main`. No toques cambios sin confirmar que no sean tuyos. Un árbol nuevo trae `engine/` vacía: `git submodule update --init` la llena.
+   Si hay otro trabajo en curso en la misma carpeta, usa un árbol aparte: `git worktree add ../muse360-tema-corto -b fix/tema-corto origin/main`. No toques cambios sin confirmar que no sean tuyos.
 3. **Cambio.** Solo lo que pide la tarea, con su prueba si cambia el comportamiento y con los documentos al día.
 4. **Comprobar en el equipo.** `python tools/ci/check_repo.py` y lo que pida la sección "Verificación" para lo que has tocado. No sigas con una prueba en rojo ni la desactives para que pase.
 5. **Commit.** Mensaje convencional en español (`fix: ...`). Añade los archivos por su nombre y revisa `git diff --cached` antes.
@@ -58,7 +58,7 @@ Cada tarea va de principio a fin sin esperar una aprobación: rama, cambio, prue
 7. **Revisar.** Lee el resultado entero con `gh pr diff` como si fuera de otra persona. Corrige lo que encuentres y resuelve las conversaciones abiertas.
 8. **Integración continua.** Espera con `gh pr checks --watch`. Si falla, busca la causa, corrígela en la misma rama y repite. Si la rama se quedó atrás, `gh pr update-branch`.
 9. **Merge.** Con todo en verde, `gh pr merge --squash --delete-branch`.
-10. **Cerrar.** Vuelve a `main`, tráela con `git pull --ff-only` y `git submodule update --init`, comprueba que su integración continua pasa y borra el árbol aparte si lo usaste. Si `main` queda en rojo, arreglarlo va antes que nada, con otro pull request.
+10. **Cerrar.** Vuelve a `main`, tráela con `git pull --ff-only`, comprueba que su integración continua pasa y borra el árbol aparte si lo usaste. Si `main` queda en rojo, arreglarlo va antes que nada, con otro pull request.
 11. **Informar.** Qué cambió, el enlace del pull request, qué se probó y qué no.
 
 Solo se para a preguntar al dueño en estos casos:
@@ -77,8 +77,7 @@ Nunca: subir directo a `main`, `git push --force` sobre una rama ajena, saltarse
 - Python 3.11, sin dependencias en `tools/census` ni en `tools/save`.
 - `runtime/core`, `runtime/app` y `runtime/plat/plat.h` usan C++ conservador: sin `enum class`, sin inicialización con llaves, sin `snprintf`, sin excepciones en el camino de juego.
 - Ningún `#ifdef` de plataforma fuera de `runtime/plat`.
-- `engine/` es otro repositorio: un cambio en el motor va primero en un pull request de muse360-engine y después en otro de aquí que mueve el submódulo a un commit de su `main` (`docs/ENGINE.md`, "Cambiar el motor"). Nunca se copian sus archivos aquí.
-- El motor no nombra ningún juego: lo propio de uno va en `games/<juego>/` a través de `MuseGame`. Lo que se genera a partir del juego o de Unity no se versiona.
+- `engine/` no nombra ningún juego: lo propio de uno va en `games/<juego>/` a través de `MuseGame`. Lo que se genera a partir del juego o de Unity no se versiona.
 - Los packs son big-endian. Todo dato de archivo se lee con funciones que fijan el orden de bytes.
 - Tiempos de canción en enteros de microsegundos.
 - El conversor falla con un mensaje claro ante una versión de Unity o un typetree inesperado. No adivina.
@@ -145,7 +144,7 @@ Desde Windows, llama a `wsl.exe` desde PowerShell y no desde Git Bash, que reesc
 - Un cambio en el runtime se da por bueno cuando el autoplay obtiene 100 % de perfectos en PC, con `--autoplay` y con `--robot`, y pasan las pruebas de `tests/runtime`.
 - Un cambio en el juicio o en el autoplay se prueba además contra todos los charts instalados, con packs solo de notas escritos en `local/`.
 - Un cambio en `runtime/core`, `runtime/app` o `runtime/plat/x360` se compila además con `tools/build_x360.ps1`, y el juego y el programa de mediciones se pasan por `tools/xenia_smoke.ps1`.
-- Un cambio en `games/`, o un submódulo `engine/` movido, se comprueba con lo que dice `docs/ENGINE.md`, "Compilar y probar".
+- Un cambio en `engine/` o en `games/` se comprueba con lo que dice `docs/ENGINE.md`, "Compilar y probar".
 - Las mediciones de fotogramas de la versión con ventana solo valen con el equipo en reposo.
 - Xenia solo detecta cuelgues. Tiempos, memoria y audio se validan en consola.
 - Informa de lo que no pudiste probar. No des por verificado algo que solo corrió en PC.
