@@ -29,12 +29,6 @@ python -m venv .venv
 
 Para la mayoría de los cambios no hacen falta ni el juego ni una consola: el subcomando `demo` genera un pack de prueba original.
 
-El motor del port está en otro repositorio y se enlaza como submódulo en `engine/`. Para trabajar en el port o correr todas las comprobaciones, tráelo:
-
-```powershell
-git submodule update --init
-```
-
 ## Comprobaciones
 
 Las mismas que corre la integración continua:
@@ -67,7 +61,7 @@ Xenia solo sirve para detectar cuelgues. Los tiempos, la memoria y el audio se m
 
 El orden completo, paso a paso, está en la sección "Flujo de trabajo" de [AGENTS.md](AGENTS.md). Los pull requests de fuera los revisa y los integra quien mantiene el proyecto.
 
-1. Para un cambio grande, abre antes una incidencia y acuerda el enfoque. Un cambio en el motor del port va primero a [muse360-engine](https://github.com/RenoZix/muse360-engine) y, cuando ya esté en su `main`, otro pull request mueve aquí el submódulo ([docs/ENGINE.md](docs/ENGINE.md), "Cambiar el motor").
+1. Para un cambio grande, abre antes una incidencia y acuerda el enfoque.
 2. Trabaja en una rama de tu fork y haz un pull request por tema.
 3. Pon al pull request un título convencional, como `fix: arreglar algo`. De él salen la versión y el registro de cambios, y la integración continua lo comprueba. Tipos: `feat`, `fix`, `perf`, `docs`, `test`, `refactor`, `ci`, `build`, `chore` y `revert`; con `!` si el cambio es incompatible (`feat!:`).
 4. Añade una prueba si cambias el comportamiento.
