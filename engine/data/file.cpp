@@ -1,4 +1,4 @@
-// Archivos horneados: sueltos (d/<x>/<huella>.mub) o en un paquete único con índice (datos.mdp, lo hace empaqueta.py).
+// Archivos horneados: sueltos (d/<x>/<huella>.mub) o en un paquete único con índice (datos.mdp, lo hace engine/tools/pack_data.py).
 #include "data.h"
 #include "muse_player.h"
 #include <fcntl.h>
