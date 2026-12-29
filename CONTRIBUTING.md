@@ -57,6 +57,8 @@ Xenia solo sirve para detectar cuelgues. Los tiempos, la memoria y el audio se m
 
 ## Pull requests
 
+El orden completo, paso a paso, está en la sección "Flujo de trabajo" de [AGENTS.md](AGENTS.md). Los pull requests de fuera los revisa y los integra quien mantiene el proyecto.
+
 1. Para un cambio grande, abre antes una incidencia y acuerda el enfoque.
 2. Trabaja en una rama de tu fork y haz un pull request por tema.
 3. Usa mensajes de commit convencionales: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `ci:`.

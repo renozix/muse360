@@ -32,7 +32,8 @@ ACF = '"AppState"\n{\n\t"appid"\t"774171"\n\t"installdir"\t"Juego Falso"\n}\n'
 class LocateTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.base = Path(self.tmp.name)
+        # Resuelta: la carpeta temporal puede venir con un nombre corto de Windows (RUNNER~1).
+        self.base = Path(self.tmp.name).resolve()
         self.steam = self.base / "Steam"
         self.second = self.base / "Lib2"
         (self.steam / "steamapps").mkdir(parents=True)
