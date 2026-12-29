@@ -22,4 +22,4 @@ En conjunto, alrededor del 85 %.
 
 Medido en una consola con RGH el 2026-12-26: unos 50 minutos de juego, once partidas a 59 fotogramas por segundo y ningún cierre. La lista de canciones iba a 30; el arreglo solo se ha visto en el emulador, que no permite medirlo.
 
-Al volver a la lista, la primera de las dos paradas baja un 40 % en el emulador (de 1055 a 645 ms). Casi todo el tiempo se iba en buscar los recursos de una carpeta entre todos los del juego, una vez por cada disco.
+Al volver a la lista, la primera de las dos paradas baja un 40 % en el emulador (de 1055 a 645 ms). Un tercio de esa parada se iba en buscar los recursos de una carpeta entre todos los del juego, una vez por cada disco, y una cuarta parte en preparar unas cien veces el mismo objeto antes de copiarlo.
