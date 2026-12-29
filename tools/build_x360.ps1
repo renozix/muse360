@@ -1,7 +1,7 @@
 ﻿# Compila el programa de mediciones de Xbox 360 dentro de WSL.
 #
 # Necesita una distribución de WSL con el toolchain de xsdk ya compilado (ver
-# docs/X360.md). El resultado queda en local/x360/muse360_probe.
+# docs/X360.md). El resultado queda en out/x360/muse360_probe.
 #
 #   powershell -ExecutionPolicy Bypass -File tools/build_x360.ps1 [-Distro Debian] [-User <usuario>]
 #

@@ -23,18 +23,19 @@ Muse360: motor de ritmo 2D para Xbox 360 (RGH/JTAG) más un conversor en PC que 
 ### Contenido ajeno
 
 - Nunca añadas al repositorio archivos de un juego comercial ni derivados: arte, audio, charts, textos, capturas, packs generados o código descompilado.
-- Las salidas del conversor y del censo van a `local/`, que está en `.gitignore`.
+- Las salidas de los programas van a `out/`, que no se versiona.
 - El contenido de prueba del repositorio es original: charts propios, audio generado y formas geométricas.
 - No recrees menús, escenarios, personajes ni la interfaz del juego original.
+- En los documentos y en el código no hables de carpetas, registros o herramientas que no estén en el repositorio, ni de tu equipo: quien lee no los tiene.
 - Nunca incluyas ni enlaces a descargas de SDK propietarios, juegos o claves.
 - Las pruebas usan datos sintéticos, nunca archivos reales del juego.
 
-### Entorno local
+### Tu equipo
 
 - Pide permiso antes de instalar o descargar algo (paquetes de Python, distribuciones de WSL, toolchains).
 - La instalación del juego es de solo lectura. No escribas dentro de la carpeta de Steam.
 - No fijes rutas absolutas del equipo en el código: la instalación se localiza en tiempo de ejecución.
-- La IP de la consola y otras rutas locales van en un archivo `.env` sin versionar.
+- La IP de la consola y otras rutas de tu equipo van en un archivo `.env` sin versionar.
 
 ## Flujo de trabajo
 
@@ -87,7 +88,7 @@ Nunca: subir directo a `main`, `git push --force` sobre una rama ajena, saltarse
 Censo de bundles (solo metadatos):
 
 ```
-python tools/census/unity_census.py "<carpeta StandaloneWindows64>" --json local/census.json
+python tools/census/unity_census.py "<carpeta StandaloneWindows64>" --json out/census.json
 ```
 
 Detalle de un bundle:
@@ -100,8 +101,8 @@ Conversor (usa el entorno `.venv` del repositorio; UnityPy solo se importa en `b
 
 ```
 .venv/Scripts/python tools/convert/muse360_convert.py pack <canción> --difficulty 2
-.venv/Scripts/python tools/convert/muse360_convert.py verify local/packs/<nombre>.mpk --chart local/packs/<nombre>.chart.json
-.venv/Scripts/python tools/convert/muse360_convert.py scan --json local/scan.json
+.venv/Scripts/python tools/convert/muse360_convert.py verify out/packs/<nombre>.mpk --chart out/packs/<nombre>.chart.json
+.venv/Scripts/python tools/convert/muse360_convert.py scan --json out/scan.json
 ```
 
 Pruebas del conversor:
@@ -117,23 +118,21 @@ python tools/save/muse360_save.py --port "<carpeta del port>" --dry-run
 python -m unittest discover -s tests/save -t tests/save
 ```
 
-Runtime en PC (compila en `local/build/Release` y corre las pruebas en C++):
+Runtime en PC (compila en `out/build/Release` y corre las pruebas en C++):
 
 ```
 powershell -ExecutionPolicy Bypass -File tools/build_runtime.ps1 -Test
 .venv/Scripts/python -m unittest discover -s tests/runtime -t tests/runtime
-local/build/Release/muse360_headless.exe local/demo/demo.mpk --autoplay --batch --mute --expect-perfect
-local/build/Release/muse360_headless.exe local/demo/demo.mpk --robot --batch --mute --expect-perfect
+out/build/Release/muse360_headless.exe out/demo/demo.mpk --autoplay --batch --mute --expect-perfect
+out/build/Release/muse360_headless.exe out/demo/demo.mpk --robot --batch --mute --expect-perfect
 ```
 
-La versión con ventana se lanza normal; si el usuario está ocupado en la pantalla principal, en la segunda y sin tomar el foco: `muse360.exe <pack> --display 2 --background`.
-
-Xbox 360 (compila en WSL el juego y el programa de mediciones, y los deja en `local/x360`):
+Xbox 360 (compila en WSL el juego y el programa de mediciones, y los deja en `out/x360`):
 
 ```
 powershell -ExecutionPolicy Bypass -File tools/build_x360.ps1
-powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1
-powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xex local/x360/muse360/muse360.xex -GameArgs "demo.mpk --autoplay --batch --expect-perfect"
+powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xenia <xenia_canary.exe>
+powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xenia <xenia_canary.exe> -Xex out/x360/muse360/muse360.xex -GameArgs "demo.mpk --autoplay --batch --expect-perfect"
 ```
 
 Desde Windows, llama a `wsl.exe` desde PowerShell y no desde Git Bash, que reescribe las rutas absolutas.
@@ -142,7 +141,7 @@ Desde Windows, llama a `wsl.exe` desde PowerShell y no desde Git Bash, que reesc
 
 - Un cambio en el conversor se da por bueno con pruebas sobre datos sintéticos y con dos ejecuciones que producen el mismo pack.
 - Un cambio en el runtime se da por bueno cuando el autoplay obtiene 100 % de perfectos en PC, con `--autoplay` y con `--robot`, y pasan las pruebas de `tests/runtime`.
-- Un cambio en el juicio o en el autoplay se prueba además contra todos los charts instalados, con packs solo de notas escritos en `local/`.
+- Un cambio en el juicio o en el autoplay se prueba además contra todos los charts instalados, con packs solo de notas escritos en `out/`.
 - Un cambio en `runtime/core`, `runtime/app` o `runtime/plat/x360` se compila además con `tools/build_x360.ps1`, y el juego y el programa de mediciones se pasan por `tools/xenia_smoke.ps1`.
 - Un cambio en `engine/` o en `games/` se comprueba con lo que dice `docs/ENGINE.md`, "Compilar y probar".
 - Las mediciones de fotogramas de la versión con ventana solo valen con el equipo en reposo.
@@ -151,4 +150,4 @@ Desde Windows, llama a `wsl.exe` desde PowerShell y no desde Git Bash, que reesc
 
 ## Estado
 
-El estado público está en `docs/PORT_STATUS.md`. El registro de detalle del port, que aún no se publica, está en `local/ESTADO.md` cuando existe.
+El estado del port está en `docs/PORT_STATUS.md`.

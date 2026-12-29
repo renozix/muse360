@@ -1,5 +1,5 @@
-# Salidas locales y datos derivados de juegos: nunca se versionan.
-# El pack de demostración tampoco: lo genera el subcomando `demo` en local/demo.
+# Salidas y datos derivados de juegos: nunca se versionan.
+# El pack de demostración tampoco: lo genera el subcomando `demo` en out/demo.
 local/
 packs/
 *.mpk

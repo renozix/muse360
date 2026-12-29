@@ -4,9 +4,12 @@
 # docs/X360.md). La ventana se abre minimizada y sin tomar el foco, y el sonido
 # va silenciado. Se cierra sola al terminar el programa o al agotar el tiempo.
 #
-#   powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1
+# La ruta de Xenia se da con -Xenia o con MUSE_XENIA, en el entorno o en el archivo .env de la raíz. MUSE_QUIET=1
+# abre la ventana minimizada y con prioridad baja, para seguir usando el equipo mientras tanto.
+#
+#   powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xenia <carpeta>/xenia_canary.exe
 #   powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xex <ruta.xex> -Seconds 90
-#   powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xex local/x360/muse360/muse360.xex `
+#   powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xex out/x360/muse360/muse360.xex `
 #       -GameArgs "demo.mpk --autoplay --batch --expect-perfect"
 param(
     [string]$Xex = "",
@@ -26,14 +29,24 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
-if (-not $Xenia) { $Xenia = Join-Path $repo "local\tools\xenia_canary\xenia_canary.exe" }
-if (-not $Xex) { $Xex = Join-Path $repo "local\x360\muse360_probe\muse360_probe.xex" }
+function Get-Setting([string]$name) {
+    $value = [Environment]::GetEnvironmentVariable($name)
+    $file = Join-Path $repo ".env"
+    if (-not $value -and (Test-Path $file)) {
+        $line = Get-Content -Encoding UTF8 $file | Where-Object { $_ -match "^\s*$name\s*=" } | Select-Object -First 1
+        if ($line) { $value = ($line -split "=", 2)[1].Trim().Trim('"') }
+    }
+    return $value
+}
+if (-not $Xenia) { $Xenia = Get-Setting "MUSE_XENIA" }
+if (-not $Xenia) { throw "Indica dónde está Xenia Canary con -Xenia o con MUSE_XENIA en el archivo .env." }
+if (-not $Xex) { $Xex = Join-Path $repo "out\x360\muse360_probe\muse360_probe.xex" }
 if (-not (Test-Path $Xenia)) { throw "No se encuentra Xenia Canary en $Xenia. Indica su ruta con -Xenia." }
 if (-not (Test-Path $Xex)) { throw "No se encuentra $Xex. Compila antes con tools/build_x360.ps1." }
 
 # Se trabaja sobre una copia para no dejar registros junto al programa que va a la consola.
 $name = [IO.Path]::GetFileNameWithoutExtension($Xex)
-$run = Join-Path $repo "local\xenia_run\$name"
+$run = Join-Path $repo "out\xenia_run\$name"
 if ($InPlace) { $run = Split-Path -Parent (Resolve-Path $Xex) }
 else {
     if (Test-Path $run) { Remove-Item -Recurse -Force $run }
@@ -45,22 +58,11 @@ if ($GameArgs) { [IO.File]::WriteAllText((Join-Path $run "muse360.args"), $GameA
 
 # Con portable.txt Xenia guarda su configuración y su caché junto al ejecutable.
 $xeniaDir = Split-Path -Parent (Resolve-Path $Xenia)
-$portable = Join-Path $xeniaDir "portable.txt"
-if (-not (Test-Path $portable)) {
-    # Fuera de local/ no se deja ningún archivo en una instalación ajena.
-    $localRoot = (Join-Path $repo "local") + "\"
-    if (-not $xeniaDir.StartsWith($localRoot, [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Esa copia de Xenia no es portable (falta portable.txt). Usa una copia en local/tools."
-    }
-    New-Item -ItemType File $portable | Out-Null
+if (-not (Test-Path (Join-Path $xeniaDir "portable.txt"))) {
+    throw "Esa copia de Xenia no es portable. Crea un archivo portable.txt vacío junto a xenia_canary.exe, o usa otra copia."
 }
-# El programa solo puede escribir en cache: (la carpeta del XEX es de solo lectura
-# en Xenia). Las capturas de una pasada anterior se quitan para no confundirlas.
+# El programa solo puede escribir en cache: (la carpeta del XEX es de solo lectura en Xenia).
 $cache = Join-Path $xeniaDir "cache"
-$local = (Join-Path $repo "local").TrimEnd('\\') + '\\'
-if ((Test-Path $cache) -and $cache.StartsWith($local, [System.StringComparison]::OrdinalIgnoreCase)) {
-    Get-ChildItem -Path $cache -Filter "*.bmp" -File | Remove-Item -Force
-}
 $started = Get-Date
 
 Add-Type -TypeDefinition @"
@@ -137,8 +139,7 @@ $flags = "--headless=true --mute=true --hid=nop --discord=false --fullscreen=fal
     "--readback_resolve=full --async_shader_compilation=false"
 if ($ExtraFlags) { $flags = "$flags $ExtraFlags" }
 $show = 4
-# Con el archivo local/pantalla_ocupada el usuario está usando el equipo: minimizada, sin foco y con prioridad baja.
-$busy = Test-Path (Join-Path $repo "local\pantalla_ocupada")
+$busy = (Get-Setting "MUSE_QUIET") -eq "1"
 if ($busy) { $Minimized = $true }
 if ($Minimized) { $show = 7 }
 $id = 0

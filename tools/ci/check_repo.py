@@ -20,6 +20,7 @@ BANNED_SUFFIXES = {
 
 PRIVATE = [
     ("ruta de un usuario de Windows", re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+(?!<)\w+", re.I)),
+    ("carpeta que no está en el repositorio", re.compile(r"(?<![\w./~])local[/\\]\w")),
     ("clave privada", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
     ("credencial de GitHub", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_\w{30,}")),
 ]

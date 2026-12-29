@@ -31,7 +31,7 @@ runtime/app/       punto de entrada, el mismo para todos los backends
 tests/convert/     pruebas del conversor con datos sintéticos
 tests/runtime/     pruebas del runtime: casos en C++ y reglas de código en Python
 tools/build_runtime.ps1  compila el runtime con MSVC, CMake y Ninja
-local/             salidas locales, nunca versionado; incluye el pack de demostración (local/demo)
+out/               salidas de los programas, nunca versionado; incluye el pack de demostración (out/demo)
 ```
 
 ## Conversor

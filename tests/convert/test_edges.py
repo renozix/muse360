@@ -78,14 +78,14 @@ class CliEdgeTest(unittest.TestCase):
                 code, text = run_cli(["songs", "--json", str(root / "salida" / "s.json")])
                 self.assertEqual(code, 0)
                 self.assertIn("aviso:", text)
-                self.assertNotIn("aviso:", run_cli(["songs", "--json", str(root / "local" / "s.json")])[1])
+                self.assertNotIn("aviso:", run_cli(["songs", "--json", str(root / "out" / "s.json")])[1])
                 self.assertNotIn("aviso:", run_cli(["songs", "--json",
                                                     os.path.join(elsewhere, "s.json")])[1])
                 code, text = run_cli(["chart", "9-1", "--out", str(root / "packs")])
                 self.assertEqual(code, 0)
                 self.assertIn("aviso:", text)
                 self.assertNotIn("aviso:", run_cli(["chart", "9-1", "--out",
-                                                    str(root / "local" / "packs")])[1])
+                                                    str(root / "out" / "packs")])[1])
 
     def test_repo_root_needs_a_git_folder(self):
         with tempfile.TemporaryDirectory() as tmp:

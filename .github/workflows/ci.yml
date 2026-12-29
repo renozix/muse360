@@ -74,6 +74,6 @@ jobs:
         run: powershell -ExecutionPolicy Bypass -File tools\build_runtime.ps1 -Test
       - run: python -m unittest discover -s tests/runtime -t tests/runtime
       - run: python tools/convert/muse360_convert.py demo
-      - run: local\build\Release\muse360_headless.exe local\demo\demo.mpk --autoplay --batch --mute --expect-perfect
-      - run: local\build\Release\muse360_headless.exe local\demo\demo.mpk --robot --batch --mute --expect-perfect
+      - run: out\build\Release\muse360_headless.exe out\demo\demo.mpk --autoplay --batch --mute --expect-perfect
+      - run: out\build\Release\muse360_headless.exe out\demo\demo.mpk --robot --batch --mute --expect-perfect
       - run: python tools/ci/package.py

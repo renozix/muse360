@@ -1,6 +1,6 @@
 ﻿# Compila el runtime de PC y corre sus pruebas.
 #
-#   powershell -File tools/build_runtime.ps1            compila en local/build/Release
+#   powershell -File tools/build_runtime.ps1            compila en out/build/Release
 #   powershell -File tools/build_runtime.ps1 -Test      compila y corre las pruebas
 #   powershell -File tools/build_runtime.ps1 -Config Debug
 #
@@ -13,7 +13,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
-$build = Join-Path $repo "local\build\$Config"
+$build = Join-Path $repo "out\build\$Config"
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
 if (-not (Test-Path $vswhere)) {

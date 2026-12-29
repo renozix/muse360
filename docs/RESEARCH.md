@@ -1,6 +1,6 @@
 # Investigación
 
-Fecha: 2026-12-23. Cada dato indica de dónde sale: **[local]** medido en la instalación de Steam de este equipo con `tools/census`, **[fuente]** leído en el repositorio o documento enlazado, **[sin verificar]** pendiente de comprobar.
+Fecha: 2026-12-23. Cada dato indica de dónde sale: **[local]** medido en la instalación de Steam con `tools/census`, **[fuente]** leído en el repositorio o documento enlazado, **[sin verificar]** pendiente de comprobar.
 
 ## 1. Qué hay en la instalación de Muse Dash
 
@@ -161,7 +161,7 @@ La alineación se midió sobre el PCM del pack: fuerza de ataque del audio en lo
 
 ## 9. Port directo: cuánto código se recupera de IL2CPP
 
-Medido el 2026-12-24 sobre la copia instalada, solo en lectura y con la salida en `local/cpp2il/`. Aquí van cuentas, no código.
+Medido el 2026-12-24 sobre la copia instalada y solo en lectura. Aquí van cuentas, no código.
 
 Motivo: existen ports directos a Xbox 360 de juegos de Unity que ejecutan el código original del juego. El de referencia es [cuphead360](https://github.com/dougieprishpreed/cuphead360): toma los ensamblados .NET de la copia del usuario (`Assembly-CSharp.dll`), reescribe el motor de Unity en C# y lo compila todo a nativo con NativeAOT-LLVM, WebAssembly, w2c2 y xsdk. Ese método necesita el código del juego en IL. Esta copia es IL2CPP y no lo trae, así que la pregunta es cuánto se puede reconstruir.
 
@@ -261,7 +261,7 @@ En las tres hay que escribir el motor (entre 1 153 y 2 380 puntos de entrada, la
 
 ## 11. Port directo: el IL que recupera la rama de desarrollo de Cpp2IL
 
-Medido el 2026-12-24 sobre la copia instalada, solo en lectura y con la salida en `local/cpp2il/dev/`. Seis líneas de medición independientes; cada cifra la repitió un segundo lector con un programa distinto. Aquí van cuentas, nombres de instrucciones y mensajes de la herramienta, nada del juego.
+Medido el 2026-12-24 sobre la copia instalada y solo en lectura. Seis líneas de medición independientes; cada cifra la repitió un segundo lector con un programa distinto. Aquí van cuentas, nombres de instrucciones y mensajes de la herramienta, nada del juego.
 
 Herramienta: Cpp2IL `2022.1.0-development.1790` (commit `5dceb92` de la rama `development`, compilación del CI de su repositorio, SHA-256 `16f24f71…3081`), con `--output-as dll_il_recovery`. Tarda 33 s y da 127 ensamblados. Dos ejecuciones dan los mismos cuerpos; los archivos solo difieren en el identificador de módulo. Ninguno de los seis procesadores de la herramienta sube las cifras de abajo.
 
@@ -299,7 +299,7 @@ Una primera cuenta dio 12 130 cuerpos sin aviso. Sobraban 901: solo miraba el c�
 - **Despacho virtual.** Hay 579 `callvirt` y todos van a `Object.GetType`. En C# compilado, entre el 8 y el 20 % de las llamadas son virtuales o de interfaz. Un método con una llamada virtual nunca sale sin aviso.
 - **Conversiones y direcciones.** Cero apariciones de `castclass`, `isinst`, `unbox`, `ldflda`, `constrained.`, `initobj`, `switch` y `dup`.
 - **Cabeceras.** 24 150 cuerpos declaran una pila máxima de 0. Con eso ningún runtime los ejecuta: una prueba sintética falla igual en .NET 10, .NET Framework 4.8 y Mono. Se repara reescribiendo la cabecera.
-- **Fidelidad.** Sin aviso no significa fiel. Newtonsoft.Json está entre las bibliotecas del juego y su compilación oficial está en el equipo (versión 13 frente a la 12 recuperada). En 731 métodos sin aviso emparejados faltan 131 de las 147 escrituras en campos de tipo referencia, y el 10 % de los métodos tiene menos llamadas que el original. El código del juego muestra la misma huella: el 6,6 % de sus escrituras de campo en métodos sin aviso son a referencias, contra cerca del 30 % en C# compilado. La causa no se determinó.
+- **Fidelidad.** Sin aviso no significa fiel. Newtonsoft.Json está entre las bibliotecas del juego y existe su compilación oficial (versión 13 frente a la 12 recuperada). En 731 métodos sin aviso emparejados faltan 131 de las 147 escrituras en campos de tipo referencia, y el 10 % de los métodos tiene menos llamadas que el original. El código del juego muestra la misma huella: el 6,6 % de sus escrituras de campo en métodos sin aviso son a referencias, contra cerca del 30 % en C# compilado. La causa no se determinó.
 
 ### Verificador
 
@@ -341,7 +341,7 @@ Con Unity 2019.4.41f1 instalado se podrían cerrar tres de estos puntos: compila
 
 ## 12. Port directo: lo que da la instalación de Unity 2019.4.41f1
 
-Medido el 2026-12-24 con el editor instalado en el equipo (versión `2019.4.41f1_fb553f8fdd6c`, 4,41 GB, con el módulo IL2CPP de Windows). El editor no se abrió y no tiene licencia activada: todo lo que sigue usa sus archivos y sus herramientas de línea de órdenes. Cada cifra la repitió un segundo lector con otro programa. Las salidas están en `local/unity` (2,8 GB) y nada de la instalación entra en el repositorio.
+Medido el 2026-12-24 con el editor instalado (versión `2019.4.41f1_fb553f8fdd6c`, 4,41 GB, con el módulo IL2CPP de Windows). El editor no se abrió: todo lo que sigue usa sus archivos y sus herramientas de línea de órdenes. Cada cifra la repitió un segundo lector con otro programa. Nada de la instalación entra en el repositorio.
 
 ### El motor del juego es el de la instalación
 
@@ -441,12 +441,12 @@ Sin hacer:
 
 - No se compiló nada para PowerPC ni con el toolchain de la consola.
 - No se midió nada del código propio del juego contra un original, porque no lo hay.
-- No se probó otra versión del compilador de C++; el juego se enlazó con MSVC 14.38 y el equipo tiene 14.51.
+- No se probó otra versión del compilador de C++; el juego se enlazó con MSVC 14.38 y estas pruebas, con 14.51.
 - No se recompiló Cpp2IL con el generador corregido para la barrera de escritura.
 
 ## 13. Port directo: la compilación de 2021 con Mono arranca en Xenia y en la consola
 
-Hecho el 2026-12-25. La copia, el C++ generado y los programas están en `local/mono` y `local/port`, fuera del repositorio.
+Hecho el 2026-12-25. La copia, el C++ generado y los programas no se publican.
 
 ### La copia
 
