@@ -15,9 +15,11 @@ Los porcentajes son una estimación del trabajo hecho en cada parte, no una medi
 | Mandos, perfil y partidas | 90 % | desconexión del perfil a mitad de una partida |
 | Canciones gratuitas | 84 % | 27 de los 172 charts están en dos álbumes que el juego entrega por red |
 | Fluidez | 80 % | confirmar en la consola la lista de canciones a 60 fps |
-| Tiempos de carga | 55 % | entrar a una canción tarda de 2 a 7 s y volver a la lista, unos 6 s |
+| Tiempos de carga | 60 % | en la consola, entrar a una canción tarda de 2 a 7 s y volver a la lista, unos 6 s; hay una mejora sin confirmar en ella |
 | Pruebas en la consola | 65 % | recorrer todas las canciones y sesiones más largas |
 
 En conjunto, alrededor del 85 %.
 
 Medido en una consola con RGH el 2026-12-26: unos 50 minutos de juego, once partidas a 59 fotogramas por segundo y ningún cierre. La lista de canciones iba a 30; el arreglo solo se ha visto en el emulador, que no permite medirlo.
+
+Al volver a la lista, la primera de las dos paradas baja un 40 % en el emulador (de 1055 a 645 ms). Casi todo el tiempo se iba en buscar los recursos de una carpeta entre todos los del juego, una vez por cada disco.
