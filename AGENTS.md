@@ -18,13 +18,6 @@ Muse360: motor de ritmo 2D para Xbox 360 (RGH/JTAG) más un conversor en PC que 
 
 ## Reglas obligatorias
 
-### Sin atribución a herramientas
-
-- Ningún commit, pull request, documento, comentario de código o metadato menciona asistentes, modelos ni herramientas de generación.
-- Sin líneas `Co-Authored-By` de herramientas, sin firmas, insignias ni pies de página.
-- Los commits se atribuyen solo al autor humano y usan mensajes convencionales.
-- Vale siempre y en todo el flujo de trabajo, sin que nadie lo recuerde.
-
 ### Contenido ajeno
 
 - Nunca añadas al repositorio archivos de un juego comercial ni derivados: arte, audio, charts, textos, capturas, packs generados o código descompilado.
@@ -54,18 +47,17 @@ Cada tarea va de principio a fin sin esperar una aprobación: rama, cambio, prue
    Si hay otro trabajo en curso en la misma carpeta, usa un árbol aparte: `git worktree add ../muse360-tema-corto -b fix/tema-corto origin/main`. No toques cambios sin confirmar que no sean tuyos.
 3. **Cambio.** Solo lo que pide la tarea, con su prueba si cambia el comportamiento y con los documentos al día.
 4. **Comprobar en el equipo.** `python tools/ci/check_repo.py` y lo que pida la sección "Verificación" para lo que has tocado. No sigas con una prueba en rojo ni la desactives para que pase.
-5. **Commit.** Mensaje convencional en español (`fix: ...`), atribuido solo al autor humano. Añade los archivos por su nombre y revisa `git diff --cached` antes.
+5. **Commit.** Mensaje convencional en español (`fix: ...`). Añade los archivos por su nombre y revisa `git diff --cached` antes.
 6. **Pull request.** Sube la rama y ábrelo con la plantilla rellena, incluido lo que no pudiste probar:
    ```
    git push -u origin HEAD
    gh pr create --base main --title "fix: ..." --body-file <archivo>
    ```
-7. **Sin atribuciones.** Revisa título, descripción y mensajes: ni coautorías, ni firmas, ni menciones de herramientas.
-8. **Revisar.** Lee el resultado entero con `gh pr diff` como si fuera de otra persona. Corrige lo que encuentres y resuelve las conversaciones abiertas.
-9. **Integración continua.** Espera con `gh pr checks --watch`. Si falla, busca la causa, corrígela en la misma rama y repite. Si la rama se quedó atrás, `gh pr update-branch`.
-10. **Merge.** Con todo en verde, `gh pr merge --squash --delete-branch`.
-11. **Cerrar.** Vuelve a `main`, tráela con `git pull --ff-only`, comprueba que su integración continua pasa y borra el árbol aparte si lo usaste. Si `main` queda en rojo, arreglarlo va antes que nada, con otro pull request.
-12. **Informar.** Qué cambió, el enlace del pull request, qué se probó y qué no.
+7. **Revisar.** Lee el resultado entero con `gh pr diff` como si fuera de otra persona. Corrige lo que encuentres y resuelve las conversaciones abiertas.
+8. **Integración continua.** Espera con `gh pr checks --watch`. Si falla, busca la causa, corrígela en la misma rama y repite. Si la rama se quedó atrás, `gh pr update-branch`.
+9. **Merge.** Con todo en verde, `gh pr merge --squash --delete-branch`.
+10. **Cerrar.** Vuelve a `main`, tráela con `git pull --ff-only`, comprueba que su integración continua pasa y borra el árbol aparte si lo usaste. Si `main` queda en rojo, arreglarlo va antes que nada, con otro pull request.
+11. **Informar.** Qué cambió, el enlace del pull request, qué se probó y qué no.
 
 Solo se para a preguntar al dueño en estos casos:
 
