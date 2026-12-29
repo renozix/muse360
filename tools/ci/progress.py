@@ -19,7 +19,7 @@ THEMES = {
     "dark": {"surface": "#191919", "border": "#303030", "ink": "#efefef", "muted": "#9c9c9c", "done": "#0aac23", "left": "#383838"},
 }
 WIDTH, MARGIN, BARS_X, PITCH, CELL = 1000, 32, 380, 10, 8
-HEADER, ROW, FOOTER = 124, 42, 50
+HEADER, ROW, FOOTER = 112, 42, 44
 
 
 class ProgressError(Exception):
@@ -56,16 +56,14 @@ def chart(total, date, parts, theme):
     def text(x, y, size, color, value, extra=""):
         out.append('<text x="%d" y="%d" font-size="%d" fill="%s"%s>%s</text>\n' % (x, y, size, theme[color], extra, escape(value)))
 
-    text(MARGIN, 82, 60, "ink", "%d %%" % total, ' font-weight="600"')
-    text(BARS_X, 56, 22, "ink", "Progreso del port directo", ' font-weight="600"')
-    text(BARS_X, 82, 16, "muted", "Cada bloque es un 1 %. Son estimaciones, no mediciones.")
+    text(MARGIN, 76, 56, "ink", "%d %%" % total, ' font-weight="600"')
     for index, (name, value) in enumerate(parts):
         top = HEADER + ROW * index
         text(MARGIN, top + 15, 16, "ink", name)
         out.append(cells(BARS_X, top, 0, value, theme["done"]))
         out.append(cells(BARS_X, top, value, 100, theme["left"]))
         text(WIDTH - MARGIN, top + 15, 18, "ink", "%d %%" % value, ' font-weight="600" text-anchor="end"')
-    text(MARGIN, height - 24, 14, "muted", "Actualizado el " + date)
+    text(MARGIN, height - 22, 12, "muted", "Actualizado el %s. Cada bloque es un 1 %%. Son estimaciones, no mediciones." % date)
     return "".join(out) + "</svg>\n"
 
 
