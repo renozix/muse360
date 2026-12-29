@@ -16,11 +16,11 @@ Los porcentajes son una estimación del trabajo hecho en cada parte, no una medi
 | Canciones gratuitas | 84 % | 27 de los 172 charts están en dos álbumes que el juego entrega por red |
 | Fluidez | 87 % | confirmar en la consola el arreglo de los tirones al abrir menús |
 | Pruebas en la consola | 70 % | recorrer todas las canciones y sesiones más largas |
-| Tiempos de carga | 65 % | en la consola, entrar a una canción tarda unos 5 s y volver a la lista, unos 4 |
+| Tiempos de carga | 65 % | en la consola, entrar a una canción tarda unos 5 s y volver a la lista, unos 4,5 |
 
 En conjunto, alrededor del 87 %.
 
-Medido en una consola con RGH el 2026-12-29: la lista de canciones va a 60 fotogramas por segundo (antes, a 30) y las canciones a 59, sin ningún cierre. La sesión más larga hasta ahora, del 2026-12-26, fue de unos 50 minutos y once partidas.
+Medido en una consola con RGH el 2026-12-29: la lista de canciones va a 60 fotogramas por segundo (antes, a 30) y las canciones a 59, y el registro no tiene fallos. La sesión más larga hasta ahora, del 2026-12-26, fue de unos 50 minutos y once partidas.
 
 En esa misma prueba, abrir algunos menús paraba el juego: de la pantalla inicial a la lista, 0,8 s; el filtro de canciones, 2,9 s la primera vez y 0,9 las siguientes; la colección, unos 0,25 s en cada entrada. El arreglo solo se ha visto en el emulador, donde esas paradas bajan entre un 25 y un 60 %:
 
