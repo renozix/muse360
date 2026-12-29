@@ -1,0 +1,143 @@
+{
+ "why": "Cuándo recoge y cuándo crece el montón. En modo incremental crecía sin mirar si había basura; ya grande, recoge antes de pedir más, salvo que el motor dé permiso en ese fotograma, y el marcado por partes tiene una cuota por fotograma. El crecimiento se redondea a los 64 KiB que da el sistema y, sin sitio para crecer, se recoge una vez antes de rendirse. La pila de marcado empieza en 512 KB, a lo que llega jugando, porque cada desborde repite el recorrido. bdwgc es de sus autores: su aviso está en THIRD_PARTY_NOTICES.md.",
+ "changes": [
+  {
+   "file": "external/bdwgc/alloc.c",
+   "sha256": "68cbe9b50f66187bbf218fb5d8fec8b2dbbb8f7e56c93fb6d5beaa1fe219de45",
+   "edits": [
+    {
+     "line": 617,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "extern volatile unsigned xenon_gc_by_growth, xenon_gc_by_finish;   /* xenon_gc.c */",
+      "extern volatile int xenon_gc_may_grow;",
+      "extern volatile int xenon_gc_slices;",
+      "extern volatile unsigned xenon_gc_slice_ticks;",
+      "",
+      ""
+     ]
+    },
+    {
+     "line": 662,
+     "column": 4,
+     "cut": 0,
+     "put": [
+      "unsigned from, to;",
+      "    "
+     ]
+    },
+    {
+     "line": 663,
+     "column": 26,
+     "cut": 0,
+     "put": [
+      ";",
+      "    /* muse360: en una carga cada bloque nuevo hacía su parte de marcado, y sumaba más que las paradas. Con memoria de sobra, pasada la",
+      "       cuota del fotograma no se marca más: el montón crece y la basura se recoge después. */",
+      "    if (xenon_gc_slices <= 0 && xenon_gc_may_grow > 0) return;",
+      "    xenon_gc_slices -= n;",
+      "    __asm__ volatile(\"mftb %0\" : \"=r\"(from))"
+     ]
+    },
+    {
+     "line": 692,
+     "column": 18,
+     "cut": 0,
+     "put": [
+      "xenon_gc_by_finish++;",
+      "                  "
+     ]
+    },
+    {
+     "line": 705,
+     "column": 5,
+     "cut": 0,
+     "put": [
+      "",
+      "    __asm__ volatile(\"mftb %0\" : \"=r\"(to));",
+      "    xenon_gc_slice_ticks += to - from;"
+     ]
+    },
+    {
+     "line": 1368,
+     "column": 25,
+     "cut": 1,
+     "put": [
+      "1"
+     ]
+    },
+    {
+     "line": 1368,
+     "column": 27,
+     "cut": 0,
+     "put": [
+      " /* muse360: sin sitio para crecer, se recoge una vez antes de rendirse */"
+     ]
+    },
+    {
+     "line": 1382,
+     "column": 51,
+     "cut": 0,
+     "put": [
+      "",
+      "#   ifdef XENON /* muse360: el sistema da unidades de 64 KiB; lo que no se apuntase se perdería y separaría las secciones */",
+      "      bytes = (bytes + 0xFFFF) & ~(size_t)0xFFFF;",
+      "#   endif"
+     ]
+    },
+    {
+     "line": 1496,
+     "column": 4,
+     "cut": 0,
+     "put": [
+      "/* muse360: en modo incremental el montón crecía sin mirar si había basura, y cargando canciones llegaba a 95 MB con 60 en uso. Ya",
+      "       grande, se recoge entero antes de pedir más, salvo que se acabe de hacer: si no se liberó bastante, la vuelta siguiente crece.",
+      "       Eso para el juego unos 150 ms, y se notaba al cambiar deprisa de menú: con memoria de sobra el motor da permiso en cada fotograma",
+      "       para crecer un par de veces, y la basura se va recogiendo por partes. En una carga el permiso se agota enseguida. */",
+      "    if (GC_incremental && !GC_dont_gc && GC_heapsize >= ((word)56 << 20) && GC_bytes_allocd >= ((word)6 << 20)",
+      "        && xenon_gc_may_grow > 0) xenon_gc_may_grow--;",
+      "    else if (GC_incremental && !GC_dont_gc && GC_heapsize >= ((word)56 << 20) && GC_bytes_allocd >= ((word)6 << 20)) {",
+      "      xenon_gc_by_growth++;",
+      "      GC_gcollect_inner();",
+      "      RESTORE_CANCEL(cancel_state);",
+      "      return(TRUE);",
+      "    }",
+      "",
+      "    "
+     ]
+    }
+   ]
+  },
+  {
+   "file": "external/bdwgc/mark.c",
+   "sha256": "f1b54355c35b04bd9120ea7124b6ded7c71ae2e5cf34f9945f82a826c99a50e6",
+   "edits": [
+    {
+     "line": 89,
+     "column": 36,
+     "cut": 1,
+     "put": [
+      "16"
+     ]
+    },
+    {
+     "line": 89,
+     "column": 47,
+     "cut": 0,
+     "put": [
+      " /* muse360: 512 KB, a lo que llega jugando; cada desborde repite el recorrido */"
+     ]
+    },
+    {
+     "line": 329,
+     "column": 48,
+     "cut": 23,
+     "put": [
+      "HBLKSIZE"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "why": "Dos avisos se quedaban en la pila de paneles al cerrarse, porque no traen botón que los quite, y el menú de debajo dejaba de oír el mando: se quita su entrada. El cartel de la primera visita a la lista de canciones se abría antes de que ella se apuntara y quedaba debajo: se deja encima.",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "UISelectManage_OnEnable",
+   "sha256": "691d8031ba2898ea15994ab326cdc7b8d3b3288e5b9f501d71b053957e13741f",
+   "edits": [
+    {
+     "line": 14,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_fast::raise_tips(((@{PanelManage_t}_StaticFields*)il2cpp_codegen_static_fields_for(@{12:28}))->get_panel_1(), ((@{PanelManage_t}_StaticFields*)il2cpp_codegen_static_fields_for(@{12:28}))->get_uiSelectManagers_2(), ((@{PanelManage_t}_StaticFields*)il2cpp_codegen_static_fields_for(@{12:28}))->get_isInputEnable_0(), __this->get_panel_5(), __this);",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "UISelectManage_OnDisable",
+   "sha256": "85fc04cc2b9a9426bab8770b6dcd3c16aa51bf7b95ba2886bf5a66b1f49342fe",
+   "edits": [
+    {
+     "line": 17,
+     "column": 41,
+     "cut": 0,
+     "put": [
+      " && !muse_fast::orphan(__this->get_closeButtons_7(), __this->get_closeAllButtons_8())"
+     ]
+    },
+    {
+     "line": 25,
+     "column": 2,
+     "cut": 0,
+     "put": [
+      "if (__this->get_isStackPopup_6() || muse_fast::under_tips(((@{PanelManage_t}_StaticFields*)il2cpp_codegen_static_fields_for(@{24:28}))->get_panel_1(), ((@{PanelManage_t}_StaticFields*)il2cpp_codegen_static_fields_for(@{24:28}))->get_isInputEnable_0(), __this->get_panel_5())) muse_fast::close_panel(((@{PanelManage_t}_StaticFields*)il2cpp_codegen_static_fields_for(@{24:28}))->get_panel_1(), ((@{PanelManage_t}_StaticFields*)il2cpp_codegen_static_fields_for(@{24:28}))->get_uiSelectManagers_2(), ((@{PanelManage_t}_StaticFields*)il2cpp_codegen_static_fields_for(@{24:28}))->get_isInputEnable_0(), __this->get_panel_5(), __this);",
+      "\t\telse "
+     ]
+    },
+    {
+     "line": 42,
+     "column": 41,
+     "cut": 0,
+     "put": [
+      " && !muse_fast::orphan(__this->get_closeButtons_7(), __this->get_closeAllButtons_8())"
+     ]
+    }
+   ]
+  }
+ ]
+}

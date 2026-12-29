@@ -1,0 +1,82 @@
+{
+ "why": "El catálogo de recursos se lee en tramos grandes, y el tipo que repiten miles de sus entradas se busca una vez (shortcuts.h).",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "SerializationUtilities_ReadObjectFromByteArray",
+   "sha256": "8fddaede9afab2db993a903e3e496661bd754cc2e3b2a0015397c7527e50212d",
+   "edits": [
+    {
+     "line": 243,
+     "column": 3,
+     "cut": 0,
+     "put": [
+      "Type_t * L_94 = muse_fast::known_type(L_91, V_7);",
+      "\t\t\tif (L_94 == NULL)",
+      "\t\t\t{",
+      "\t\t\t\t"
+     ]
+    },
+    {
+     "line": 243,
+     "column": 110,
+     "cut": 29,
+     "put": [
+      "",
+      "\t\t\t\t"
+     ]
+    },
+    {
+     "line": 245,
+     "column": 19,
+     "cut": 13,
+     "put": [
+      "",
+      "\t\t\t\t"
+     ]
+    },
+    {
+     "line": 246,
+     "column": 18,
+     "cut": 0,
+     "put": [
+      " muse_fast::keep_type(L_91, V_7,"
+     ]
+    },
+    {
+     "line": 246,
+     "column": 146,
+     "cut": 6,
+     "put": [
+      "V_7));",
+      "\t\t\t}"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "InternalOp_Start",
+   "sha256": "814a710852064efd477c16cb4712cf92185ad859757a1a023058e8db90cfb3c0",
+   "edits": [
+    {
+     "line": 101,
+     "column": 19,
+     "cut": 58,
+     "put": [
+      "muse_fast::read_text"
+     ]
+    },
+    {
+     "line": 101,
+     "column": 84,
+     "cut": 23,
+     "put": [
+      "@{101:19}"
+     ]
+    }
+   ]
+  }
+ ]
+}

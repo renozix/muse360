@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- UnityData es la carpeta Editor/Data de Unity: de ahí sale Mono.Cecil. Se pasa al compilar con -p:UnityData=... -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Mono.Cecil" HintPath="$(UnityData)/il2cpp/build/deploy/net471/Mono.Cecil.dll" />
+  </ItemGroup>
+</Project>

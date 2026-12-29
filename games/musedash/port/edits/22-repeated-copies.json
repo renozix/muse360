@@ -1,0 +1,47 @@
+{
+ "why": "La colección y el filtro de canciones copian muchas veces los mismos modelos, y cada uno se preparaba entero antes de cada copia. Entre copia y copia no corre código que los cambie: se preparan una vez (shortcuts.h).",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "TroveItemIndexs_RefreshIndexs",
+   "sha256": "f9bcb5622fea02a2857504af25259ef1b589e3b6ea1acde07beb957d31433b27",
+   "edits": [
+    {
+     "line": 2,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\tmuse_fast::SameSource same;",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PnlMusicTag_InitMusicObj",
+   "sha256": "20e01fe5961cbba99d35d07014d044e061016d915ff1e47a30498b137d751be6",
+   "edits": [
+    {
+     "line": 2,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\tmuse_fast::SameSource same;",
+      ""
+     ]
+    },
+    {
+     "line": 146,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tsame.done();",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

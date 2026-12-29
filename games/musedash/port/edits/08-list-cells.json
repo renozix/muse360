@@ -1,0 +1,129 @@
+{
+ "why": "Al montar una lista, cada celda interpretaba el mismo JSON y sacaba de él la columna entera de una clave. Se reutiliza lo ya interpretado (shortcuts.h). La lista de claves del primer elemento no se hace: el campo es privado, nadie lo lee y era una opción del editor.",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "CreateList_OnJsonKeyChanged",
+   "sha256": "a58c7524d81ecb30d589fb40cdc74493e4550bd5a944cb151fdcbc8ae964a535",
+   "edits": [
+    {
+     "line": 69,
+     "column": 60,
+     "cut": 59,
+     "put": [
+      "muse_fast::parsed"
+     ]
+    },
+    {
+     "line": 69,
+     "column": 126,
+     "cut": 23,
+     "put": [
+      "@{69:60}"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CreateList_OnListChanged",
+   "sha256": "ba34a879509c7b1bcf220c3290514574fea0de8cd52cf649800cf97aa4a2e0db",
+   "edits": [
+    {
+     "line": 280,
+     "column": 60,
+     "cut": 59,
+     "put": [
+      "muse_fast::parsed"
+     ]
+    },
+    {
+     "line": 280,
+     "column": 126,
+     "cut": 23,
+     "put": [
+      "@{280:60}"
+     ]
+    },
+    {
+     "line": 313,
+     "column": 60,
+     "cut": 95,
+     "put": [
+      "NULL; /* muse360: nadie lee estas claves */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CreateOne_OnListChanged",
+   "sha256": "e018d61ed28b3cf0c137cad87b20cbd67068190570ad39d4b48094daeaedcf06",
+   "edits": [
+    {
+     "line": 132,
+     "column": 60,
+     "cut": 59,
+     "put": [
+      "muse_fast::parsed"
+     ]
+    },
+    {
+     "line": 132,
+     "column": 126,
+     "cut": 23,
+     "put": [
+      "@{132:60}"
+     ]
+    },
+    {
+     "line": 165,
+     "column": 60,
+     "cut": 95,
+     "put": [
+      "NULL; /* muse360: nadie lee estas claves */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CreateOne_OnJsonKeyChanged",
+   "sha256": "088e996f5693625ebba0edb247b6812b0de0ab1fd17c1b9838c02af2a0edf3f4",
+   "edits": [
+    {
+     "line": 67,
+     "column": 60,
+     "cut": 59,
+     "put": [
+      "muse_fast::parsed"
+     ]
+    },
+    {
+     "line": 67,
+     "column": 126,
+     "cut": 23,
+     "put": [
+      "@{67:60}"
+     ]
+    },
+    {
+     "line": 81,
+     "column": 8,
+     "cut": 0,
+     "put": [
+      "muse_fast::column_get(V_1, ___value0, L_17, L_15) ? L_15 : "
+     ]
+    },
+    {
+     "line": 116,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_fast::column_keep(V_1, ___value0, __this->get_m_ObjectNames_3());",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

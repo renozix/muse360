@@ -1,0 +1,20 @@
+{
+ "why": "Al acabar de preparar una escena, el objeto que lo hace se destruye, pero su referencia estática mantenía viva la lista de todo lo preparado hasta otra escena: animaciones, sonidos y personajes de la canción ya terminada. Se vacía al destruirlo.",
+ "changes": [
+  {
+   "name": "PreWarmSystem_EnableAllDisabledGameObjects",
+   "sha256": "51d71e23e93cff4eac806605095eb832e80d8cb687ee8b8797beb94dbf7e08f7",
+   "edits": [
+    {
+     "line": 57,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\t__this->set_iPreWarms_7(NULL); /* muse360: nada que guardar de la escena preparada */",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

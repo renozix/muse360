@@ -9,6 +9,7 @@ Muse360: motor de ritmo 2D para Xbox 360 (RGH/JTAG) más un conversor en PC que 
 - `docs/RESEARCH.md`: datos medidos y fuentes.
 - `docs/DECISIONS.md`: decisiones tomadas y abiertas.
 - `docs/PORT_STATUS.md`: qué funciona del port directo y qué falta.
+- `docs/PORT_BUILD.md`: cómo se construye el port, paso a paso.
 - `docs/ENGINE.md`: motor del port directo (`engine/` y `games/musedash/`).
 - `docs/MVP.md`: etapas y criterios de terminado. Cada etapa se cita por su nombre, sin códigos ni números.
 - `docs/ARCHITECTURE.md`: piezas, capa de plataforma, reglas de código.
@@ -135,6 +136,14 @@ powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xenia <xenia_can
 powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xenia <xenia_canary.exe> -Xex out/x360/muse360/muse360.xex -GameArgs "demo.mpk --autoplay --batch --expect-perfect"
 ```
 
+Port directo (guía en `docs/PORT_BUILD.md`; la salida va a `out/port`):
+
+```
+.venv/Scripts/python tools/port/muse360_port.py doctor
+.venv/Scripts/python tools/port/muse360_port.py build
+.venv/Scripts/python -m unittest discover -s tests/port -t tests/port
+```
+
 Desde Windows, llama a `wsl.exe` desde PowerShell y no desde Git Bash, que reescribe las rutas absolutas.
 
 ## Verificación
@@ -143,6 +152,8 @@ Desde Windows, llama a `wsl.exe` desde PowerShell y no desde Git Bash, que reesc
 - Un cambio en el runtime se da por bueno cuando el autoplay obtiene 100 % de perfectos en PC, con `--autoplay` y con `--robot`, y pasan las pruebas de `tests/runtime`.
 - Un cambio en el juicio o en el autoplay se prueba además contra todos los charts instalados, con packs solo de notas escritos en `out/`.
 - Un cambio en `runtime/core`, `runtime/app` o `runtime/plat/x360` se compila además con `tools/build_x360.ps1`, y el juego y el programa de mediciones se pasan por `tools/xenia_smoke.ps1`.
+- Un cambio en `tools/port` o `games/*/port` se da por bueno cuando pasan las pruebas de `tests/port` y los pasos que toca dejan lo mismo que antes, o la diferencia está explicada.
+- Los cambios sobre código del juego o de Unity se escriben con `muse_port.edits`, que guarda posiciones y huellas. Nunca se cita ese código, tampoco en un comentario.
 - Un cambio en `engine/` o en `games/` se comprueba con lo que dice `docs/ENGINE.md`, "Compilar y probar".
 - Las mediciones de fotogramas de la versión con ventana solo valen con el equipo en reposo.
 - Xenia solo detecta cuelgues. Tiempos, memoria y audio se validan en consola.

@@ -21,6 +21,7 @@ Las salidas de los programas van a `out/`, que no se versiona. Las pruebas usan 
 | Conversor | Python 3.11 y ffmpeg en el `PATH` |
 | Runtime en PC | Windows 10 o posterior y Visual Studio con C++ (MSVC, CMake y Ninja) |
 | Runtime en consola | Debian en WSL 2 con el toolchain de xsdk ([docs/X360.md](docs/X360.md)) |
+| Port directo | lo que pide [docs/PORT_BUILD.md](docs/PORT_BUILD.md); para sus pruebas basta con `lz4==4.4.5` |
 
 ```powershell
 python -m venv .venv
@@ -38,6 +39,8 @@ python tools/ci/check_repo.py
 python -m unittest discover -s tests/ci -t tests/ci
 .venv\Scripts\python -m unittest discover -s tests/convert -t tests/convert
 python -m unittest discover -s tests/save -t tests/save
+.venv\Scripts\python -m pip install lz4==4.4.5
+.venv\Scripts\python -m unittest discover -s tests/port -t tests/port
 powershell -ExecutionPolicy Bypass -File tools\build_runtime.ps1 -Test
 .venv\Scripts\python -m unittest discover -s tests/runtime -t tests/runtime
 .venv\Scripts\python tools\convert\muse360_convert.py demo

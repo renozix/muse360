@@ -2,7 +2,7 @@
 #pragma once
 #include "muse_serial.h"
 
-// ---- Archivos. Se nombran por la huella de su ruta original relativa a los datos (regla de FORMATO.md). Detrás puede haber
+// ---- Archivos. Se nombran por la huella de su ruta original relativa a los datos (regla de data/FORMAT.md). Detrás puede haber
 // archivos sueltos o un paquete único con índice: abrir en la memoria USB es caro y el que llama no lo nota.
 enum { MUSE_FILE_NONE = 0xFFFFFFFF };
 bool muse_file_mount(const char* root);

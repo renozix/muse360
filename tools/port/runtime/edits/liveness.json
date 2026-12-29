@@ -1,0 +1,464 @@
+{
+ "why": "Recorrido que busca objetos en uso al descargar una escena. El contador de profundidad no se iniciaba y, con basura, el límite de recursión no servía. Además recorría los campos de la clase por cada objeto: ahora guarda una vez por clase dónde están sus referencias, en tablas de tamaño fijo porque con el mundo parado no se puede reservar memoria. muse_liveness_plain vuelve al recorrido original, para comparar los dos en las pruebas.",
+ "changes": [
+  {
+   "file": "libil2cpp/vm/Liveness.cpp",
+   "sha256": "67a21f595a8f77f672db3c44f78a612b733721d6ac56c48829a339431f1e51c3",
+   "edits": [
+    {
+     "line": 11,
+     "column": 36,
+     "cut": 0,
+     "put": [
+      "",
+      "#include <string.h>",
+      "",
+      "// muse360: con 1, el recorrido de siempre, para comparar los dos en las pruebas (engine/objects/unload.cpp).",
+      "extern \"C\" { int muse_liveness_plain; }"
+     ]
+    },
+    {
+     "line": 95,
+     "column": 38,
+     "cut": 0,
+     "put": [
+      ",",
+      "        traverse_depth(0)"
+     ]
+    },
+    {
+     "line": 125,
+     "column": 9,
+     "cut": 0,
+     "put": [
+      "",
+      "            if (i + 8 < all_objects->size())",
+      "                __builtin_prefetch((*all_objects)[i + 8], 1);"
+     ]
+    },
+    {
+     "line": 196,
+     "column": 5,
+     "cut": 18,
+     "put": [
+      "",
+      "        IL2CPP_ASSERT"
+     ]
+    },
+    {
+     "line": 197,
+     "column": 18,
+     "cut": 11,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 197,
+     "column": 37,
+     "cut": 0,
+     "put": [
+      "(GET_CLASS(object)->gc_desc) & (size_t)1);",
+      "        Il2CppObject"
+     ]
+    },
+    {
+     "line": 197,
+     "column": 38,
+     "cut": 14,
+     "put": [
+      "*"
+     ]
+    },
+    {
+     "line": 198,
+     "column": 12,
+     "cut": 1,
+     "put": [
+      "at"
+     ]
+    },
+    {
+     "line": 198,
+     "column": 16,
+     "cut": 1,
+     "put": [
+      "(Il2CppObject**)object"
+     ]
+    },
+    {
+     "line": 199,
+     "column": 8,
+     "cut": 0,
+     "put": [
+      "for ("
+     ]
+    },
+    {
+     "line": 199,
+     "column": 58,
+     "cut": 29,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 201,
+     "column": 29,
+     "cut": 0,
+     "put": [
+      "~"
+     ]
+    },
+    {
+     "line": 201,
+     "column": 37,
+     "cut": 0,
+     "put": [
+      "3; mask != 0; mask <<= "
+     ]
+    },
+    {
+     "line": 201,
+     "column": 38,
+     "cut": 0,
+     "put": [
+      ", at++)",
+      "            if ((intptr_t)mask < 0)",
+      "                AddProcessObject(*at, state"
+     ]
+    },
+    {
+     "line": 201,
+     "column": 40,
+     "cut": 10,
+     "put": [
+      "",
+      "    }",
+      "",
+      "    // muse360: sitios de las referencias de cada clase, para no recorrer sus campos por cada objeto. Con el mundo parado no se reserva: tamaño fijo.",
+      "    struct RefMap { Il2CppClass* klass; uint16_t first, count; };",
+      "    enum { kMaps = 2048, kOffsets = 16384, kSlow = 0xFFFF };",
+      "    static RefMap s_Maps[kMaps];",
+      "    static uint16_t s_Offsets[kOffsets];",
+      "    static uint32_t s_Used;",
+      "",
+      "    static bool AppendRefs(Il2CppClass* klass, bool isStruct, size_t base)",
+      "    {",
+      "        if (!klass->initialized)",
+      "            return false;                       // podría inicializarse a mitad: que decida el camino de siempre",
+      "        if (isStruct)",
+      "            base -= sizeof(Il2CppObject);",
+      "        "
+     ]
+    },
+    {
+     "line": 203,
+     "column": 13,
+     "cut": 1,
+     "put": [
+      "Il2CppClass* owner = klass; owner; owner = owner->parent)",
+      "        {",
+      "            void* cursor = 0;",
+      "            while (FieldInfo* f = Class::GetFields(owner, &cursor))",
+      "            {",
+      "                if ((f->type->attrs & FIELD_ATTRIBUTE_STATIC) || !LivenessState::FieldCanContainReferences(f))",
+      "                    continue;",
+      "                const size_t at = base + f->offset;",
+      "                if (Type::IsStruct(f->type))",
+      "                {",
+      "                    Il2CppClass* inner = Type::IsGenericInstance(f->type) ? f->type->data.generic_class->cached_class : Type::GetClass(f->type);",
+      "                    if (inner == NULL || !AppendRefs(inner, true, at))",
+      "                        return false;",
+      "                    continue;",
+      "                }",
+      "                if (at > 0xFFFF || s_Used == kOffsets)",
+      "                    return false;",
+      "                s_Offsets[s_Used++] = (uint16_t)at;",
+      "            }",
+      "        }",
+      "        return true;",
+      "    }",
+      "",
+      "    static const RefMap* FindRefs(Il2CppClass* klass)",
+      "    {",
+      "        const uint32_t h = ((uint32_t)((size_t)klass >> 3) * 2654435769u) >> 21;",
+      "        for (uint32_t n"
+     ]
+    },
+    {
+     "line": 203,
+     "column": 20,
+     "cut": 1,
+     "put": [
+      "n"
+     ]
+    },
+    {
+     "line": 203,
+     "column": 24,
+     "cut": 12,
+     "put": [
+      "16"
+     ]
+    },
+    {
+     "line": 203,
+     "column": 38,
+     "cut": 1,
+     "put": [
+      "n"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 12,
+     "cut": 6,
+     "put": [
+      "RefMap*"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 19,
+     "cut": 6,
+     "put": [
+      "m"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 28,
+     "cut": 0,
+     "put": [
+      "&s_Maps["
+     ]
+    },
+    {
+     "line": 205,
+     "column": 29,
+     "cut": 7,
+     "put": [
+      "h + n"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 37,
+     "cut": 1,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 205,
+     "column": 39,
+     "cut": 2,
+     "put": [
+      "&"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 43,
+     "cut": 8,
+     "put": [
+      "kMaps"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 55,
+     "cut": 0,
+     "put": [
+      ")];",
+      "            if"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 56,
+     "cut": 0,
+     "put": [
+      "(m"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 57,
+     "cut": 0,
+     "put": [
+      ">klass"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 58,
+     "cut": 1,
+     "put": [
+      "== klass"
+     ]
+    },
+    {
+     "line": 205,
+     "column": 60,
+     "cut": 0,
+     "put": [
+      "",
+      "                return m->count == kSlow ? NULL : m;",
+      "            if (m->klass != NULL)",
+      "                continue;",
+      "            const uint32_t first = s_Used;",
+      "            const bool ok = AppendRefs(klass, false, 0"
+     ]
+    },
+    {
+     "line": 206,
+     "column": 16,
+     "cut": 13,
+     "put": [
+      "!ok"
+     ]
+    },
+    {
+     "line": 206,
+     "column": 30,
+     "cut": 14,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 208,
+     "column": 16,
+     "cut": 17,
+     "put": [
+      "s_Used"
+     ]
+    },
+    {
+     "line": 208,
+     "column": 36,
+     "cut": 1,
+     "put": [
+      "first;",
+      "            m->klass = klass;",
+      "            m->first = "
+     ]
+    },
+    {
+     "line": 208,
+     "column": 38,
+     "cut": 14,
+     "put": [
+      "uint16_t)first;",
+      "            m->count = ok ? (uint16_t"
+     ]
+    },
+    {
+     "line": 208,
+     "column": 54,
+     "cut": 14,
+     "put": [
+      "s_Used - first"
+     ]
+    },
+    {
+     "line": 208,
+     "column": 70,
+     "cut": 1,
+     "put": [
+      ":"
+     ]
+    },
+    {
+     "line": 208,
+     "column": 72,
+     "cut": 10,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 208,
+     "column": 83,
+     "cut": 5,
+     "put": [
+      "uint16_t"
+     ]
+    },
+    {
+     "line": 208,
+     "column": 89,
+     "cut": 47,
+     "put": [
+      "kSlow"
+     ]
+    },
+    {
+     "line": 210,
+     "column": 12,
+     "cut": 0,
+     "put": [
+      "return ok ? m : NULL;",
+      "        "
+     ]
+    },
+    {
+     "line": 211,
+     "column": 8,
+     "cut": 1,
+     "put": [
+      "return NULL;"
+     ]
+    },
+    {
+     "line": 225,
+     "column": 24,
+     "cut": 0,
+     "put": [
+      ";",
+      "        }",
+      "",
+      "        if (const RefMap* m = muse_liveness_plain ? NULL : FindRefs(klass))",
+      "        {",
+      "            const char* from = (const char*)object - (isStruct ? sizeof(Il2CppObject) : 0);",
+      "            for (uint32_t i = 0; i < m->count; i++)",
+      "                added_objects |= AddProcessObject(*(Il2CppObject* const*)(from + s_Offsets[m->first + i]), state);",
+      "            return added_objects"
+     ]
+    },
+    {
+     "line": 384,
+     "column": 12,
+     "cut": 0,
+     "put": [
+      "if (i + 8 < all_objects->size())",
+      "                __builtin_prefetch((*all_objects)[i + 8], 1);",
+      "            "
+     ]
+    },
+    {
+     "line": 391,
+     "column": 9,
+     "cut": 0,
+     "put": [
+      "",
+      "            if (i + 8 < all_objects->size())",
+      "                __builtin_prefetch((*all_objects)[i + 8], 1);"
+     ]
+    },
+    {
+     "line": 401,
+     "column": 126,
+     "cut": 0,
+     "put": [
+      ";",
+      "        memset(s_Maps, 0, sizeof(s_Maps));",
+      "        s_Used = 0"
+     ]
+    }
+   ]
+  }
+ ]
+}

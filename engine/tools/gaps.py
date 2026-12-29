@@ -21,5 +21,6 @@ for h in HS:
         elif r != 'void': body += ' return (%s)0;' % r
         args = re.sub(r'(\w+)(?=(\[\w*\])?(,|$))', r'\1', args)
         out.append('__attribute__((weak)) %s %s(%s) { %s }' % (r, name, args, body)); n += 1
-(pathlib.Path(sys.argv[1]) / 'muse_gaps.gen.cpp').write_text('\n'.join(out) + '\n', 'utf8', newline='\n')
+path, text = pathlib.Path(sys.argv[1]) / 'muse_gaps.gen.cpp', '\n'.join(out) + '\n'
+if not path.is_file() or path.read_text('utf8') != text: path.write_text(text, 'utf8', newline='\n')     # la misma fecha evita recompilar
 print('funciones=%d variables=%d' % (n, v))

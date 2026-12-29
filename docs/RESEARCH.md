@@ -446,7 +446,7 @@ Sin hacer:
 
 ## 13. Port directo: la compilación de 2021 con Mono arranca en Xenia y en la consola
 
-Hecho el 2026-12-25. La copia, el C++ generado y los programas no se publican.
+Hecho el 2026-12-25. La copia, el C++ generado y los programas no se publican; las herramientas, sí: [PORT_BUILD.md](PORT_BUILD.md).
 
 ### La copia
 

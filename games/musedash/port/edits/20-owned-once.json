@@ -1,0 +1,83 @@
+{
+ "why": "Si no se tiene un álbum, el bucle pregunta si se tiene alguno de toda la lista: lo mismo por cada álbum, y cada pregunta recorre los demás. Los datos no cambian dentro del bucle, así que se guarda la primera respuesta del juego, y solo mientras dura la función. La comprobación de compra queda igual.",
+ "changes": [
+  {
+   "name": "MusicTagManager_GetCurAlbumListStage",
+   "sha256": "00e829d7685ba743a00bb83570551f68316b7acf1c58f295b5b6f6c514550b8d",
+   "edits": [
+    {
+     "line": 2,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\tint32_t had_buy = -1;",
+      ""
+     ]
+    },
+    {
+     "line": 184,
+     "column": 11,
+     "cut": 0,
+     "put": [
+      " = (had_buy < 0 ? had_buy"
+     ]
+    },
+    {
+     "line": 184,
+     "column": 128,
+     "cut": 1,
+     "put": [
+      " : had_buy) != 0; /* muse360: una vez por lista */"
+     ]
+    },
+    {
+     "line": 470,
+     "column": 12,
+     "cut": 0,
+     "put": [
+      " = (had_buy < 0 ? had_buy"
+     ]
+    },
+    {
+     "line": 470,
+     "column": 131,
+     "cut": 1,
+     "put": [
+      " : had_buy) != 0; /* muse360: una vez por lista */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "MusicTagManager_GetPreviewAlbumListStage",
+   "sha256": "dccfc47d2a50726d869d269ad942cc695afbdd56763054473858f787c998972d",
+   "edits": [
+    {
+     "line": 2,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\tint32_t had_buy = -1;",
+      ""
+     ]
+    },
+    {
+     "line": 198,
+     "column": 11,
+     "cut": 0,
+     "put": [
+      " = (had_buy < 0 ? had_buy"
+     ]
+    },
+    {
+     "line": 198,
+     "column": 128,
+     "cut": 1,
+     "put": [
+      " : had_buy) != 0; /* muse360: una vez por lista */"
+     ]
+    }
+   ]
+  }
+ ]
+}

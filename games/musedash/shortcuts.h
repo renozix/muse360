@@ -310,7 +310,7 @@ inline void raise_tips(void* panels, void* managers, bool enabled, int32_t panel
 	id[top] = 40; id[top - 1] = 2; who[1] = who[0]; who[0] = self;
 	p->version++; m->version++;
 }
-// ---- Consultas de los menús (parche 15). Cada casilla evalúa sus fórmulas al encenderse, y cada fórmula partía un texto, buscaba un miembro
+// ---- Consultas de los menús (edits/18-menu-queries.json). Cada casilla evalúa sus fórmulas al encenderse, y cada fórmula partía un texto, buscaba un miembro
 // por su nombre o volvía a leer el JSON de cada propiedad para saber cómo se llama. Lo buscado no cambia, así que se guarda lo último de cada
 // texto. Nadie escribe en lo guardado. Solo hilo principal: en otro no se encuentra nada y se hace lo de siempre.
 struct Lookup { void* type; String_t* text; uint32_t hash; void *first, *second; uint32_t handles[4]; };
@@ -353,5 +353,14 @@ inline String_t* last_after(String_t* text, uint16_t letter)
 	int32_t i = n;
 	while (i > 0 && c[i - 1] != letter) i--;
 	return i == 0 ? text : (String_t*)il2cpp_string_new_utf16((const Il2CppChar*)(c + i), n - i);
+}
+
+// ---- Nota doble (edits/13-double-notes.json): si la pareja aún no tiene animación no hay instante que copiarle, y la de esta nota se
+// lanza desde el principio. Devuelve si lo ha hecho.
+template<class Pair, class Note> bool start_alone(Pair* pair, Note* note, String_t* action, void (*play)(String_t*, int32_t, float, bool, const RuntimeMethod*))
+{
+	if (pair->get_skAnimation_7() != NULL) return false;
+	play(action, note->get_address_of_m_MusicData_18()->get_doubleIdx_5(), 0.0f, true, NULL);
+	return true;
 }
 }

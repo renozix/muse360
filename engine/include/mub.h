@@ -1,4 +1,4 @@
-// Lectura del formato .mub (datos horneados) y .mue (esquemas). Descripción completa en FORMATO.md.
+// Lectura del formato .mub (datos horneados) y .mue (esquemas). Descripción completa en data/FORMAT.md.
 // Sin dependencias, sin excepciones y sin reservar memoria: el que llama lee el archivo y da los búferes.
 // Todos los números se leen byte a byte en big-endian, así que vale igual en la consola y en el PC.
 #ifndef MUSE_MUB_H

@@ -1,0 +1,162 @@
+{
+ "why": "Presenta la consola a libil2cpp como una plataforma propia, IL2CPP_TARGET_XENON: PowerPC con punteros de 4 bytes y enteros big-endian. Usa la capa Posix, salvo lo que xsdk no da: terminal y recorrido de pila (los sustituye xenon_os.cpp) y sockets (la variante genérica, sin red). La cabecera de atómicos buscaba memory_order_* en el espacio de nombres global, donde no está.",
+ "changes": [
+  {
+   "file": "libil2cpp/os/c-api/il2cpp-config-platforms.h",
+   "sha256": "d65fe16fe430976519a6e779d1ff0e5b56794a67ae37b2d3bd69eab4f518b2f0",
+   "edits": [
+    {
+     "line": 159,
+     "column": 14,
+     "cut": 0,
+     "put": [
+      "__XSDK__) /* muse360 */",
+      "#define IL2CPP_TARGET_XENON 1",
+      "#define IL2CPP_PLATFORM_DISABLE_LIBC_PINVOKE 1",
+      "#elif defined("
+     ]
+    },
+    {
+     "line": 236,
+     "column": 212,
+     "cut": 0,
+     "put": [
+      " || IL2CPP_TARGET_XENON"
+     ]
+    },
+    {
+     "line": 344,
+     "column": 5,
+     "cut": 0,
+     "put": [
+      "elif defined(__PPC__) && __SIZEOF_POINTER__ == 4 /* muse360 */",
+      "        #define IL2CPP_SIZEOF_VOID_P 4",
+      "    #"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "libil2cpp/il2cpp-config.h",
+   "sha256": "d234adb7ee9ced8f20339c641ce57ebb992ecbd9b6fa6fd8b2c18d26b2cd0fc3",
+   "edits": [
+    {
+     "line": 327,
+     "column": 44,
+     "cut": 0,
+     "put": [
+      "(IL2CPP_TARGET_XENON || "
+     ]
+    },
+    {
+     "line": 327,
+     "column": 125,
+     "cut": 0,
+     "put": [
+      ")"
+     ]
+    },
+    {
+     "line": 494,
+     "column": 1,
+     "cut": 0,
+     "put": [
+      "if defined(__BIG_ENDIAN__) /* muse360 */",
+      "#define IL2CPP_BYTE_ORDER IL2CPP_BIG_ENDIAN",
+      "#else",
+      "#"
+     ]
+    },
+    {
+     "line": 494,
+     "column": 46,
+     "cut": 0,
+     "put": [
+      "",
+      "#endif"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "libil2cpp/os/Unity/ExtendedAtomicOps-clang-gcc.h",
+   "sha256": "cf3209ecf8684ba81619088aa67aa26fc103549df256ab158941b2d487dba30c",
+   "edits": [
+    {
+     "line": 165,
+     "column": 36,
+     "cut": 2,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 175,
+     "column": 47,
+     "cut": 2,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 178,
+     "column": 28,
+     "cut": 2,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 182,
+     "column": 43,
+     "cut": 2,
+     "put": [
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "file": "libil2cpp/os/Posix/Console.cpp",
+   "sha256": "9d4f8b5844f6b6b5ab9b63af98683fe039fd94ec98086b2784976c84ba8a6bb3",
+   "edits": [
+    {
+     "line": 2,
+     "column": 23,
+     "cut": 0,
+     "put": [
+      " && !IL2CPP_TARGET_XENON"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "libil2cpp/os/Posix/StackTrace.cpp",
+   "sha256": "2ce36c547134ac6fd2d82ddcd49183c6f63bd210712f111d59675cd3e8ab59fd",
+   "edits": [
+    {
+     "line": 2,
+     "column": 23,
+     "cut": 0,
+     "put": [
+      " && !IL2CPP_TARGET_XENON"
+     ]
+    }
+   ]
+  },
+  {
+   "file": "libil2cpp/os/Socket.cpp",
+   "sha256": "c057159c29d70e580754c210887800fd07f65b9aed7c98808e832409871c268b",
+   "edits": [
+    {
+     "line": 10,
+     "column": 23,
+     "cut": 0,
+     "put": [
+      " && !IL2CPP_TARGET_XENON"
+     ]
+    }
+   ]
+  }
+ ]
+}

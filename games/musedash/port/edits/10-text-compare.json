@@ -1,0 +1,38 @@
+{
+ "why": "Mirar cómo empieza o acaba un texto según el idioma recorre tablas para cada letra. Con letras, cifras y pocos signos se compara uno a uno (shortcuts.h); si hay otros, decide la función de siempre.",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "CompareInfo_IsPrefix",
+   "sha256": "88b5b0239156cb15f7cdb697585f0bdc864a4f0b6d694afa8c9a7265be3a3699",
+   "edits": [
+    {
+     "line": 66,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (___options2 == 0) { int32_t quick = muse_fast::compare(___source0, ___prefix1, __this->get_m_name_3(), false); MUSE_FAST_BOTH(@{0:40}(__this, ___source0, ___prefix1, ___options2, NULL), quick, ___source0, ___prefix1) if (quick >= 0) return quick != 0; }",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CompareInfo_IsSuffix",
+   "sha256": "60f1c72b8f02dd8b15d1f0d850a3b4cb555936dc30ab81735d06f22a449982e7",
+   "edits": [
+    {
+     "line": 66,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (___options2 == 0) { int32_t quick = muse_fast::compare(___source0, ___suffix1, __this->get_m_name_3(), true); MUSE_FAST_BOTH(@{0:40}(__this, ___source0, ___suffix1, ___options2, NULL), quick, ___source0, ___suffix1) if (quick >= 0) return quick != 0; }",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

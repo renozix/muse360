@@ -1,0 +1,54 @@
+{
+ "why": "Cada petición de un recurso le suma un uso, pero el gestor solo apunta el primero y solo devuelve ese al cambiar de escena: lo que se pide dos veces no se soltaba nunca. El uso repetido se devuelve en el acto; si no queda otro, no se toca.",
+ "include": [
+  "release_again.h"
+ ],
+ "changes": [
+  {
+   "name": "ResourcesManager_LoadFromNameInernal_TisRuntimeObject_gshared",
+   "sha256": "2f1f60e5e3dd2cad9850d8f82f81c9d5a05962ccbc80a1663c9955300bc11a1c",
+   "edits": [
+    {
+     "line": 131,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\t\tmuse_release_again(V_2->get_address_of_handle_0()->get_m_InternalOp_0()); /* muse360: uso repetido */",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "U3CU3Ec__DisplayClass25_1_1_U3CLoadFromNameInernalU3Eb__0_gshared",
+   "sha256": "db3e93d6b41100bd5fd65335d7b5a280c448ae2c1a596a28aa5170a6370b3780",
+   "edits": [
+    {
+     "line": 21,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\t\tmuse_release_again(__this->get_address_of_handle_0()->get_m_InternalOp_0()); /* muse360: uso repetido */",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "file": "Unity.ResourceManager.cpp",
+   "append": [
+    "",
+    "/* muse360: uso repetido */",
+    "extern \"C\" void muse_release_again(void* operation)",
+    "{",
+    "\tRuntimeObject* op = (RuntimeObject*)operation;",
+    "\tif (op == NULL) return;",
+    "\tstatic bool ready;",
+    "\tif (!ready) { il2cpp_codegen_initialize_method(@{AsyncOperationHandle_Release_m}_MetadataUsageId); ready = true; }",
+    "\tif (InterfaceFuncInvoker0< int32_t >::Invoke(6, @{IAsyncOperation_t}_il2cpp_TypeInfo_var, op) > 1) InterfaceActionInvoker0::Invoke(4, @{IAsyncOperation_t}_il2cpp_TypeInfo_var, op);",
+    "}",
+    ""
+   ]
+  }
+ ]
+}

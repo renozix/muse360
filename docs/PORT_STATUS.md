@@ -2,7 +2,7 @@
 
 Actualizado el 2026-12-29. El método y las mediciones están en [RESEARCH.md](RESEARCH.md), secciones 9 a 13, y las decisiones en [DECISIONS.md](DECISIONS.md), sección 10.
 
-El port ejecuta en la Xbox 360 el código de una compilación del juego de diciembre de 2021, a partir de la copia de cada usuario, sobre un motor nativo escrito de nuevo. El motor está en [`engine/`](../engine) y lo propio de Muse Dash en [`games/musedash/`](../games/musedash); los describe [ENGINE.md](ENGINE.md). **Las herramientas de conversión todavía no están en este repositorio**, así que con lo publicado aún no se puede compilar el port.
+El port ejecuta en la Xbox 360 el código de una compilación del juego de diciembre de 2021, a partir de la copia de cada usuario, sobre un motor nativo escrito de nuevo. El motor está en [`engine/`](../engine) y lo propio de Muse Dash en [`games/musedash/`](../games/musedash); los describe [ENGINE.md](ENGINE.md). Cómo construirlo con tu copia: [PORT_BUILD.md](PORT_BUILD.md).
 
 Los porcentajes son una estimación del trabajo hecho en cada parte, no una medición. De esta tabla sale el gráfico del README: después de cambiarla, corre `python tools/ci/progress.py`.
 

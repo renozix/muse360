@@ -1,0 +1,3 @@
+# Funciones del kernel que xsdk no declara y el recolector necesita: biblioteca, ordinal y nombre (formato de xsdk/imports/imports.txt).
+xboxkrnl.exe 0x0FC NtSuspendThread
+xboxkrnl.exe 0x0F5 NtResumeThread
