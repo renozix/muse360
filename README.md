@@ -25,7 +25,7 @@ Estado de este repositorio:
   </picture>
 </a>
 
-Es el port que ejecuta el código del propio juego, desde la copia de cada usuario. Su motor está en [muse360-engine](https://github.com/RenoZix/muse360-engine), enlazado aquí como submódulo en `engine/`; las herramientas que convierten tu copia todavía no se han publicado. Qué falta en cada parte: [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
+Es el port que ejecuta el código del propio juego, desde la copia de cada usuario. Su motor está en [muse360-engine](https://github.com/RenoZix/muse360-engine), enlazado aquí como submódulo en `engine/`; las herramientas que convierten tu copia todavía no se han publicado, salvo la que [pasa tu partida de PC](docs/SAVE.md). Qué falta en cada parte: [docs/PORT_STATUS.md](docs/PORT_STATUS.md).
 
 ## Qué es y qué no es
 
@@ -48,6 +48,7 @@ Es el port que ejecuta el código del propio juego, desde la copia de cada usuar
 | [docs/GAMEPLAY.md](docs/GAMEPLAY.md) | reglas de juego, mandos y autoplay |
 | [docs/PORT_STATUS.md](docs/PORT_STATUS.md) | qué funciona del port directo y qué falta |
 | [docs/ENGINE.md](docs/ENGINE.md) | motor del port: dónde está, cómo traerlo y cómo cambiarlo |
+| [docs/SAVE.md](docs/SAVE.md) | cómo pasar tu partida de PC al port |
 | [docs/X360.md](docs/X360.md) | toolchain de consola, programa de mediciones, backend y resultados |
 
 ## Resumen de decisiones
@@ -67,7 +68,7 @@ Sin `--recurse-submodules`, la carpeta `engine/` queda vacía. El conversor y el
 
 ## Descargas
 
-Las [releases](https://github.com/RenoZix/muse360/releases) traen el runtime para Windows, con un pack de demostración original, y el conversor. El programa para Xbox 360 hay que compilarlo ([docs/X360.md](docs/X360.md)). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Las [releases](https://github.com/RenoZix/muse360/releases) traen el runtime para Windows, con un pack de demostración original, y el conversor, que incluye la herramienta para pasar la partida de PC. El programa para Xbox 360 hay que compilarlo ([docs/X360.md](docs/X360.md)). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ## Conversor
 
@@ -122,6 +123,16 @@ Pruebas, con datos sintéticos:
 ```powershell
 .venv\Scripts\python -m unittest discover -s tests/convert -t tests/convert
 ```
+
+## Pasar la partida de PC
+
+Lee tu partida de Muse Dash de PC y escribe `importar.sav`, que el port importa en la consola. Solo necesita Python y la carpeta del port. Sin argumentos abre una ventana:
+
+```powershell
+python tools/save/muse360_save.py
+```
+
+Pasa el nivel, las canciones desbloqueadas, los récords y los logros; no pasa compras, cuenta ni contenido de pago. Cómo se usa y dónde va el archivo: [docs/SAVE.md](docs/SAVE.md).
 
 ## Runtime en PC
 
@@ -219,6 +230,7 @@ Opciones:
 | Para | Hace falta |
 |---|---|
 | Conversor | Python 3.11, UnityPy y Pillow (`tools/convert/requirements.txt`), ffmpeg en el `PATH` |
+| Pasar la partida de PC | Windows y Python 3.11, sin otros paquetes |
 | Runtime en PC | Windows 10 o posterior, Visual Studio con C++ (MSVC, CMake y Ninja) |
 | Runtime en consola | Debian en WSL 2, toolchain de xsdk, consola RGH/JTAG con Aurora o FreeStyle Dash |
 

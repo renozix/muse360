@@ -21,6 +21,9 @@ muse_*.gen.h
 muse_*.gen.cpp
 shaders.bin
 
+# Partidas
+*.sav
+
 # Audio e imagen: el contenido de prueba se genera por código
 *.wav
 *.ogg

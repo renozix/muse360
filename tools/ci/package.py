@@ -40,6 +40,12 @@ Los packs quedan en local/packs. La instalación del juego se busca en Steam; si
 
 Los packs salen de tu copia del juego: no los compartas.
 
+Para pasar tu partida de PC al port basta con Python, sin instalar nada más. Abre una ventana:
+
+    python tools/save/muse360_save.py
+
+Cómo se usa: https://github.com/RenoZix/muse360/blob/v%s/docs/SAVE.md
+
 Todas las opciones: https://github.com/RenoZix/muse360/blob/v%s/README.md
 """
 
@@ -72,9 +78,9 @@ def pc_entries(root, version):
 
 def converter_entries(root, version):
     top = "muse360-%s-conversor/" % version
-    names = git("ls-files", "tools/convert", "tools/census", root=root).splitlines() + list(LEGAL)
+    names = git("ls-files", "tools/convert", "tools/census", "tools/save", root=root).splitlines() + list(LEGAL)
     entries = [(top + name, (root / name).read_bytes()) for name in names]
-    entries.append((top + "LEEME.txt", windows_text(README_CONVERTER % (version, version))))
+    entries.append((top + "LEEME.txt", windows_text(README_CONVERTER % (version, version, version))))
     return entries
 
 

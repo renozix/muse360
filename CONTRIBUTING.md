@@ -43,6 +43,7 @@ Las mismas que corre la integración continua:
 python tools/ci/check_repo.py
 python -m unittest discover -s tests/ci -t tests/ci
 .venv\Scripts\python -m unittest discover -s tests/convert -t tests/convert
+python -m unittest discover -s tests/save -t tests/save
 powershell -ExecutionPolicy Bypass -File tools\build_runtime.ps1 -Test
 .venv\Scripts\python -m unittest discover -s tests/runtime -t tests/runtime
 .venv\Scripts\python tools\convert\muse360_convert.py demo
