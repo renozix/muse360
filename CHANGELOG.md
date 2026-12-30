@@ -2,6 +2,18 @@
 
 Todo lo que cambia para quien usa el proyecto. Las versiones siguen [SemVer](https://semver.org/lang/es/): mientras la primera cifra sea 0, un cambio incompatible sube la segunda.
 
+## 0.2.0 (2026-12-29)
+
+### Novedades
+
+- Añadir el motor del port en engine/ y games/musedash/ ([#9](https://github.com/RenoZix/muse360/pull/9))
+- Pasar la partida de PC al port de Xbox 360 ([#13](https://github.com/RenoZix/muse360/pull/13))
+- Publicar las herramientas que construyen el port ([#16](https://github.com/RenoZix/muse360/pull/16))
+
+### Rendimiento
+
+- Abrir los menús sin tirones ([#12](https://github.com/RenoZix/muse360/pull/12))
+
 ## 0.1.0 (2026-12-29)
 
 Primera versión pública.
