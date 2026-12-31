@@ -1,0 +1,23 @@
+{
+ "why": "La colección copia muchas veces la misma marca, y se preparaba entera antes de cada copia. Entre copia y copia no corre código que la cambie: se prepara una vez (shortcuts.h). El filtro de canciones ya no copia una celda por canción: recicla las que se ven.",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "TroveItemIndexs_RefreshIndexs",
+   "sha256": "306b5cc00434c7e1ab3b07987586ec65122f98172aefb3b7f2b2e26cf86c851c",
+   "edits": [
+    {
+     "line": 2,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\tmuse_fast::SameSource same;",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

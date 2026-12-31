@@ -2,6 +2,7 @@
 #include "muse_scene.h"
 #include "player.h"
 #include "muse_media.h"
+#include "muse_script.h"
 #include "il2cpp-class-internals.h"
 #include "xsdk/kernel.h"
 #include <stdlib.h>
@@ -16,6 +17,7 @@ size_t GC_get_heap_size(void);
 }
 
 bool muse_heap_watch, muse_heap_holders, muse_heap_buttons;
+char muse_heap_names[160];
 
 namespace
 {
@@ -108,6 +110,116 @@ static void button_report()
 	}
 }
 
+// Camino más corto desde un objeto hasta quien lo mantiene vivo (quien=Clase,Clase): se sube por capas, con una pasada del montón por capa.
+enum { NODES = 16384, MAX_DEPTH = 16 };
+struct Node { const void* object; int32_t child; uint32_t at; bool held; };
+struct Climb { Node* nodes; uint32_t count, first, last, *table; };
+static uint32_t climb_slot(const Climb* c, const void* object)
+{
+	uint32_t at = ((uint32_t)(uintptr_t)object >> 3) * 2654435761u % (NODES * 4);
+	while (c->table[at] != 0 && c->nodes[c->table[at] - 1].object != object) at = (at + 1) % (NODES * 4);
+	return at;
+}
+static void climb_one(void* object, size_t bytes, void* data)
+{
+	Climb* c = (Climb*)data;
+	if (object == (void*)c->nodes || object == (void*)c->table) return;
+	int32_t child = -1;
+	uint32_t where = 0;
+	for (uint32_t i = 0; i < bytes / 4; i++)
+	{
+		const void* p = ((void**)object)[i];
+		if (((uintptr_t)p & 7) != 0 || (uintptr_t)p < 0x10000) continue;
+		const uint32_t n = c->table[climb_slot(c, p)];
+		if (n == 0 || n - 1 < c->first || n - 1 >= c->last || p == object) continue;
+		c->nodes[n - 1].held = true;
+		if (child < 0) { child = (int32_t)(n - 1); where = i * 4; }
+	}
+	if (child < 0 || c->count >= NODES) return;
+	const uint32_t slot = climb_slot(c, object);
+	if (c->table[slot] != 0) return;
+	Node* n = &c->nodes[c->count++];
+	n->object = object; n->child = child; n->at = where; n->held = false;
+	c->table[slot] = c->count;
+}
+static void climb(const void* object)
+{
+	Climb c;
+	c.nodes = (Node*)muse_alloc(NODES * sizeof(Node), MUSE_MEM_MISC);
+	c.table = (uint32_t*)muse_alloc(NODES * 4 * sizeof(uint32_t), MUSE_MEM_MISC);
+	memset(c.table, 0, NODES * 4 * sizeof(uint32_t));
+	c.nodes[0].object = object; c.nodes[0].child = -1; c.nodes[0].at = 0; c.nodes[0].held = false;
+	c.table[climb_slot(&c, object)] = 1;
+	c.first = 0; c.last = c.count = 1;
+	uint32_t shown = 0;
+	for (int depth = 0; depth < MAX_DEPTH && c.first < c.last && shown < 2; depth++)
+	{
+		GC_call_with_alloc_lock([](void* p) -> void* { GC_enumerate_reachable_objects_inner(climb_one, p); return NULL; }, &c);
+		for (uint32_t i = c.first; i < c.last && shown < 2; i++)
+		{
+			if (c.nodes[i].held) continue;
+			MUSE_LOG("monton     desde la raíz, %d pasos:", depth);
+			shown++;
+			for (int32_t at = (int32_t)i; at >= 0; at = c.nodes[at].child)
+			{
+				const Il2CppClass* k = class_of(c.nodes[at].object);
+				MUSE_LOG("monton       %s.%s +%u", k == NULL ? "?" : k->declaringType ? k->declaringType->name : k->namespaze, k == NULL ? "sin clase" : k->name, (unsigned)c.nodes[at].at);
+			}
+		}
+		c.first = c.last; c.last = c.count;
+	}
+	if (shown == 0) MUSE_LOG("monton     sin raíz a la vista, %u objetos por encima", (unsigned)c.count);
+	muse_free(c.nodes); muse_free(c.table);
+}
+struct Pick { const char* name; size_t size; const void* found[3]; uint32_t total; };
+static void pick_one(void* object, size_t, void* data)
+{
+	Pick* p = (Pick*)data;
+	const Il2CppClass* k = class_of(object);
+	if (k == NULL || strncmp(k->name, p->name, p->size) || k->name[p->size] != 0) return;
+	// Uno del principio, otro de más adelante y el último: así salen de canciones distintas.
+	if (p->total == 0) p->found[0] = object; else if (p->total % 97 == 41) p->found[1] = object;
+	p->found[2] = object;
+	p->total++;
+}
+static void named_report()
+{
+	for (const char* at = muse_heap_names; *at != 0;)
+	{
+		const char* end = strchr(at, ',');
+		Pick p;
+		memset(&p, 0, sizeof(p));
+		p.name = at; p.size = end ? (size_t)(end - at) : strlen(at);
+		GC_call_with_alloc_lock([](void* d) -> void* { GC_enumerate_reachable_objects_inner(pick_one, d); return NULL; }, &p);
+		MUSE_LOG("monton   clase %.*s: %u", (int)p.size, at, (unsigned)p.total);
+		for (int i = 0; i < 3; i++) if (p.found[i] != NULL && (i == 0 || p.found[i] != p.found[i - 1])) climb(p.found[i]);
+		if (end == NULL) break;
+		at = end + 1;
+	}
+}
+// Objetos de Unity ya destruidos que C# conserva, por clase.
+static void dead_report()
+{
+	static Il2CppClass* base;
+	if (base == NULL) base = muse_script_find("UnityEngine.CoreModule", "UnityEngine", "Object");
+	memset(kinds, 0, SLOTS * sizeof(Kind));
+	GC_call_with_alloc_lock([](void* b) -> void* {
+		GC_enumerate_reachable_objects_inner([](void* object, size_t bytes, void* b) {
+			const Il2CppClass* k = class_of(object);
+			if (k == NULL || !k->initialized || !il2cpp_class_is_subclass_of((Il2CppClass*)k, (Il2CppClass*)b, false) || muse_native((Il2CppObject*)object) != NULL) return;
+			for (uint32_t at = ((uint32_t)(uintptr_t)k >> 4) * 2654435761u % SLOTS, tries = 0; tries < SLOTS; tries++, at = (at + 1) % SLOTS)
+			{
+				if (kinds[at].klass != NULL && kinds[at].klass != k) continue;
+				kinds[at].klass = k; kinds[at].count++; kinds[at].bytes += (uint32_t)bytes;
+				return;
+			}
+		}, b);
+		return NULL;
+	}, base);
+	qsort(kinds, SLOTS, sizeof(Kind), [](const void* a, const void* b) { const uint32_t x = ((const Kind*)a)->count, y = ((const Kind*)b)->count; return x < y ? 1 : x > y ? -1 : 0; });
+	for (int i = 0; i < 60 && kinds[i].count != 0; i++) MUSE_LOG("monton   destruido %5u  %s.%s", (unsigned)kinds[i].count, kinds[i].klass->namespaze, kinds[i].klass->name);
+}
+
 void muse_heap_census(const char* when)
 {
 	if (!muse_heap_watch) return;
@@ -139,4 +251,5 @@ void muse_heap_census(const char* when)
 		MUSE_LOG("monton   %6u KiB %7u  %s.%s", (unsigned)(kinds[i].bytes >> 10), (unsigned)kinds[i].count, k->declaringType ? k->declaringType->name : k->namespaze, k->name);
 	}
 	if (muse_heap_buttons) button_report();
+	if (muse_heap_names[0] != 0) { dead_report(); named_report(); }
 }

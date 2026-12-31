@@ -22,11 +22,10 @@ struct MuseSeries
 	MusePack* pack;
 	const uint8_t* record;                           // fila de la serie en los metadatos del .mub
 	const char* name;                                // en minúsculas; clave de los externos archive:/
-	MuseId* ids;                                     // identificador de cada objeto, 0 mientras nadie lo haya pedido
 	uint8_t** blocks;                                // bloques de 64 KiB ya sueltos
 	bool is_scene, is_shared;
 };
-// Un .mub abierto: solo metadatos en memoria.
+// Un .mub abierto: solo metadatos en memoria, y sin la tabla de precarga.
 struct MusePack
 {
 	uint32_t file;

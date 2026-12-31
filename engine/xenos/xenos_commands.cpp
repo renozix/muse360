@@ -20,7 +20,7 @@ void render_commands_scissor(RCommands h, int enabled, const RRect* r) { Command
 void render_commands_view_projection(RCommands h, const RMatrix* view, const RMatrix* projection) { Command* c = add(h, OP_VIEW); c->matrix[0] = *view; c->matrix[1] = *projection; }
 void render_commands_draw_mesh(RCommands h, RMesh mesh, const RMatrix* m, RMaterial material, int submesh, int pass, RBlock block) { Command* c = add(h, OP_MESH); c->x = mesh; c->matrix[0] = *m; c->material = material; c->submesh = submesh; c->pass = pass; const Sheet* b = block_get(block); if (b) c->block.copy(*b); }
 void render_commands_draw_renderer(RCommands h, RRenderer r, RMaterial material, int submesh, int pass) { Command* c = add(h, OP_RENDERER); c->x = r; c->material = material; c->submesh = submesh; c->pass = pass; }
-void render_commands_blit(RCommands h, RTexture source, RTexture target, RMaterial material, int pass) { Command* c = add(h, OP_BLIT); c->x = source; c->y = target; c->material = material; c->pass = pass; }
+void render_commands_blit(RCommands h, RTexture source, RTexture target, RMaterial material, int pass, const RVec4* st) { static const RVec4 same = { 1, 1, 0, 0 }; Command* c = add(h, OP_BLIT); c->x = source; c->y = target; c->material = material; c->pass = pass; c->vector = st ? *st : same; }
 void render_commands_global_vector(RCommands h, RNameId name, const RVec4* v) { Command* c = add(h, OP_VECTOR); c->name = name; c->vector = *v; }
 void render_commands_global_texture(RCommands h, RNameId name, RTexture t) { Command* c = add(h, OP_TEXTURE); c->name = name; c->x = t; }
 
@@ -46,9 +46,9 @@ void commands_run(RCommands h, RTexture camera)
 		case OP_VIEWPORT: target_viewport(&o.rect); break;
 		case OP_SCISSOR: target_scissor(o.a ? &o.rect : NULL); break;
 		case OP_VIEW: view.view = o.matrix[0]; view.projection = o.matrix[1]; view.near_clip = 0.3f; view.far_clip = 1000.0f; has_view = true; view_set(view); break;
-		case OP_MESH: if (!mesh_geometry(mesh_get(o.x), o.submesh, &g)) break; draw_values_reset(); draw_object(&o.matrix[0]); draw_state.block = o.block.empty() ? NULL : &o.block; if (o.pass >= 0) draw_geometry(o.material, (u32)o.pass, 0, 0, g); else draw_material(o.material, 0, 0, &g, 1); draw_state.block = NULL; break;
+		case OP_MESH: if (!mesh_geometry(mesh_get(o.x), o.submesh, &g)) break; draw_values_reset(); draw_object(&o.matrix[0]); draw_state.block = o.block.empty() ? NULL : &o.block; if (o.pass >= 0) draw_geometry(o.material, (u32)o.pass, 0, 0, g); else draw_material(o.material, 0, 0, &g, 1, true); draw_state.block = NULL; break;
 		case OP_RENDERER: renderer_draw(o.x, o.material, o.submesh, o.pass); break;
-		case OP_BLIT: render_blit(resolve(run, o.x), resolve(run, o.y), o.material, o.pass); if (has_view) view_set(view); break;
+		case OP_BLIT: blit_draw(resolve(run, o.x), resolve(run, o.y), o.material, o.pass, o.vector, true); if (has_view) view_set(view); break;
 		case OP_VECTOR: globals_set(o.name, &o.vector.x, 1); break;
 		case OP_TEXTURE: render_global_set_texture(o.name, resolve(run, o.x)); break;
 		}

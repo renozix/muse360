@@ -2,6 +2,7 @@
 import array
 import json
 import struct
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -59,11 +60,11 @@ def text(s):
     return struct.pack("<i", len(b)) + b + bytes(-len(b) % 4)
 
 
-def serialized(types, objects, externals=(), version=UNITY):
-    """types: [(clase, nodos)]. objects: [(pathID, tipo, bytes)]."""
-    meta = version.encode() + b"\0" + struct.pack("<ibi", PLATFORM, 1, len(types))
+def serialized(types, objects, externals=(), version=UNITY, trees=1, references=b""):
+    """types: [(clase, nodos)]. objects: [(pathID, tipo, bytes)]. references: los tipos referidos, ya escritos."""
+    meta = version.encode() + b"\0" + struct.pack("<ibi", PLATFORM, trees, len(types))
     for class_id, nodes in types:
-        meta += struct.pack("<iBh", class_id, 0, -1) + typetree.tree_hash(tree(nodes)) + tree_bytes(nodes) + struct.pack("<i", 0)
+        meta += struct.pack("<iBh", class_id, 0, -1) + typetree.tree_hash(tree(nodes)) + (tree_bytes(nodes) + struct.pack("<i", 0) if trees else b"")
     meta += struct.pack("<i", len(objects))
     data = b""
     for path_id, kind, b in objects:
@@ -72,7 +73,7 @@ def serialized(types, objects, externals=(), version=UNITY):
     meta += struct.pack("<ii", 0, len(externals))
     for path in externals:
         meta += b"\0" + bytes(16) + struct.pack("<i", 0) + path.encode() + b"\0"
-    meta += struct.pack("<i", 0) + b"\0"
+    meta += struct.pack("<i", len(references) // 39) + references + b"\0"
     start = 20 + len(meta) + 15 & ~15
     return struct.pack(">IIIII", len(meta), start + len(data), 21, start, 0) + meta + bytes(start - 20 - len(meta)) + data
 
@@ -205,6 +206,65 @@ class TypeTree(unittest.TestCase):
                 made("Game.dll")
 
 
+    def test_curve_in_a_script(self):
+        # El hash cuenta un campo de cada punto que los datos no traen.
+        base = tree(struct_of("MonoBehaviour", "Base"))
+        with mock.patch.object(typetree, "engine_tree", lambda *a, **k: base):
+            made = typetree.script_tree([(1, "B", "AnimationCurve", "curve")], UNITY)
+            at = next(i for i, n in enumerate(made) if n[1] == "Keyframe")
+            whole = [*made[1:at], (*made[at][:3], 32, *made[at][4:]), *made[at + 1:at + 5], (5, "int", "tangentMode", 4, 0, 0, 1, 0), *made[at + 5:]]
+            self.assertEqual(typetree.script_hash(made, UNITY), typetree.md4(typetree._hashed(base) + typetree._hashed(whole)))
+
+    def test_gradient(self):
+        base = tree(struct_of("MonoBehaviour", "Base"))
+        with mock.patch.object(typetree, "engine_tree", lambda *a, **k: base):
+            made = schema.from_tree(typetree.script_tree([(1, "B", "Gradient", "colors")], UNITY)).children[-1]
+        v, end = schema.read(made, struct.pack("<32f16Hi4B", *range(32), *range(16), 1, 2, 3, 0, 0))
+        self.assertEqual((end, v["key7"]["a"], v["ctime1"], v["atime7"], v["m_Mode"], v["m_NumAlphaKeys"]), (168, 31, 1, 15, 1, 3))
+
+    def test_mixer_classes(self):
+        k, nodes = (241, None, b"h" * 16), tree(struct_of("AudioMixerController", "Base", leaf("int", "x")))
+        for known, good in ((nodes, True), (tree(struct_of("AudioMixerController", "Base", leaf("int", "y"))), False)):
+            with mock.patch.object(typetree, "engine_tree", lambda *a, **more: known):
+                if good:
+                    self.assertEqual(bake.schemas({k: nodes}, {}, {}, UNITY)[1], [("", "UnityEngine", "AudioMixerController")])
+                else:
+                    self.assertRaises(PortError, bake.schemas, {k: nodes}, {}, {}, UNITY)
+
+
+class References(unittest.TestCase):
+    """Un script con dos campos con SerializeReference."""
+
+    def setUp(self):
+        base = tree(struct_of("MonoBehaviour", "Base"))
+        with mock.patch.object(typetree, "engine_tree", lambda *a, **k: base):
+            self.root = schema.from_tree(typetree.script_tree([(1, "P", "int", "n"), (1, "R", "", "a"), (1, "R", "", "b")], UNITY))
+
+    def object(self, ids=(0, 1), end=("Terminus", "UnityEngine.DMAT", "FAKE_ASM"), version=1):
+        names = [("One", "Space", "Game"), ("Two", "", "Game"), end]
+        return struct.pack("<4i", 5, *ids, version) + b"".join(text(s) for n in names for s in n)
+
+    def test_reads(self):
+        b = self.object((1, 0))
+        new, _, _ = schema.Swapper(self.root).run(b)
+        v = schema.read(self.root, b)[0]
+        self.assertEqual(reader.value([reader.Node(*r) for r in schema.rows(self.root)], 0, bytes(new), 0), (v, len(b)))
+        self.assertEqual((v["a"], v["b"]), ({"id": 1}, {"id": 0}))
+        self.assertEqual(schema.referred(self.root, v), {("One", "Space", "Game"), ("Two", "", "Game")})
+
+    def test_stops(self):
+        for bad in (self.object((0, 0)), self.object((0, -1)), self.object(end=("Three", "", "Game")), self.object(version=2)):
+            self.assertRaises(PortError, schema.referred, self.root, schema.read(self.root, bad)[0])
+
+    def test_types_of_a_file(self):
+        source = unity.Source("", UNITY, PLATFORM, (UNITY, PLATFORM))
+        one = lambda i: struct.pack("<iBh", -1, 0, i) + bytes(32)
+        make = lambda **more: unity.SerializedFile(serialized([(900, MIXED)], [], **more), "x", source)
+        self.assertEqual(make(trees=0, references=one(0) + one(1)).references, 2)
+        self.assertRaises(PortError, make, references=one(0))
+        self.assertRaises(PortError, make, trees=0, references=one(1))
+
+
 class Media(unittest.TestCase):
     def fields(self, form, width, height, **more):
         return {"m_TextureFormat": form, "m_Width": width, "m_Height": height, "m_MipCount": 1, "m_ImageCount": 1, "m_TextureDimension": 2, "m_IsReadable": 0, "m_ColorSpace": 1, **more}
@@ -217,6 +277,19 @@ class Media(unittest.TestCase):
     def test_wrong_size(self):
         with self.assertRaises(PortError):
             media.texture(self.fields(media.U_DXT1, 4, 4), bytes(9))
+
+    def test_crunch_levels(self):
+        # La biblioteca recibe un archivo por nivel, con su tamaño y su sitio.
+        b = struct.pack(">2sHHIHHHBB", b"Hx", 78, 0, 80, 0, 8, 4, 2, 1).ljust(70, b"\0") + struct.pack(">2I", 78, 79) + b"ab"
+        seen = []
+
+        def unpack(one):
+            seen.append((struct.unpack_from(">HHB", one, 12), struct.unpack_from(">I", one, 70)[0]))
+            return b"%d" % len(seen)
+        with mock.patch.dict(sys.modules, texture2ddecoder=SimpleNamespace(unpack_unity_crunch=unpack)):
+            self.assertEqual(media.uncrunched(b, 8, 4, 2), b"12")
+            self.assertRaises(PortError, media.uncrunched, b, 8, 8, 2)
+        self.assertEqual(seen, [((8, 4, 1), 78), ((4, 2, 1), 79)])
 
     def test_blocks_repeat_the_last_texel(self):
         out, w, h = media.whole_blocks(b"aaaabbbb", 2, 1)
@@ -239,6 +312,13 @@ class Media(unittest.TestCase):
             b = b"FSB5" + struct.pack("<6I", 1, 1, len(head), 0, 5, media.FSB_VORBIS) + bytes(32) + head + b"12345"
             return b + bytes(-len(b) % 16)
         self.assertEqual(media.setups_named(one(7) + one(8) + one(7)), {7, 8})
+
+    def test_markers(self):
+        def one(size):
+            head = struct.pack("<Q", 1 | 8 << 1 | 2 << 34) + struct.pack("<I", 4 << 25 | size << 1) + bytes(size)
+            return b"FSB5" + struct.pack("<6I", 1, 1, len(head), 0, 4, media.FSB_PCM16) + bytes(32) + head + b"\1\0\2\0"
+        self.assertEqual(media.audio(one(media.FSB_MARKER), {}), (media.PCM16, 0, (1, 44100, 2, 0, 0), b"\0\1\0\2"))
+        self.assertRaises(PortError, media.audio, one(8), {})
 
 
 class Whole(unittest.TestCase):

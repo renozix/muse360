@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from . import stamps
-from .context import Context
+from .context import VERSIONS, Context
 from .errors import PortError, need
 from .steps import ORDER
 
@@ -20,6 +20,16 @@ def ready(ctx):
     from . import requirements
     title, ok, detail = requirements.linux(ctx)[0]
     need(ok, title + ":", detail)
+
+
+def own_folder(ctx, write=False):
+    """La carpeta de trabajo es de una sola versión del juego: con dos, los sellos y el resultado de una pasarían por los de la otra."""
+    mark = ctx.work / "version.txt"
+    found = mark.read_text(encoding="utf-8").strip() if mark.is_file() else next(iter(VERSIONS)) if ctx.stamps.is_dir() else ctx.version     # sin marca es de antes de haber dos
+    need(found == ctx.version, ctx.work, "guarda la versión %s del juego y has elegido la %s. Cambia MUSE_VERSION, o indica otra carpeta en MUSE_WORK y otra en MUSE_LINUX_WORK" % (found, ctx.version))
+    if write and not mark.is_file():
+        ctx.work.mkdir(parents=True, exist_ok=True)
+        mark.write_text(ctx.version + "\n", encoding="utf-8")
 
 
 def build(ctx, only=None, since=None):
@@ -74,6 +84,7 @@ def main(argv=None):
         ctx = Context()
         if o.command == "doctor":
             return doctor(ctx)
+        own_folder(ctx, write=o.command == "build")
         if o.command == "status":
             pending = set()
             for name in ORDER:

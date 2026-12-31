@@ -2,11 +2,13 @@
 
 Los ajustes salen, por este orden, de las variables de entorno, del archivo .env de la raíz y del valor por defecto:
 
-    MUSE_GAME        carpeta de la compilación de 2021 (la que contiene *_Data)
+    MUSE_VERSION     versión del juego: 2021 (por defecto) o 6.10
+    MUSE_GAME        carpeta de esa versión (la que contiene *_Data, o la aplicación si es la de macOS)
+    MUSE_GAME_WINDOWS  copia de Windows de donde salen los sombreadores, si la del juego es de macOS (muse_port/shaders/donor.py)
     MUSE_UNITY       carpeta Editor/Data de Unity
-    MUSE_WORK        carpeta de trabajo en Windows (por defecto out/port)
+    MUSE_WORK        carpeta de trabajo en Windows (por defecto out/port; out/port_610 con la 6.10)
     MUSE_WSL         distribución de WSL (por defecto, la predeterminada)
-    MUSE_LINUX_WORK  carpeta de trabajo en Linux (por defecto $HOME/muse_port)
+    MUSE_LINUX_WORK  carpeta de trabajo en Linux (por defecto $HOME/muse_port; $HOME/muse_port_610 con la 6.10)
     XSDK_ROOT        carpeta de xsdk en Linux (por defecto $HOME/xsdk)
     XSDK_TOOLCHAIN   carpeta del compilador en Linux (por defecto $HOME/xsdk-gcc)
     JOBS             tareas a la vez
@@ -21,7 +23,7 @@ from .errors import PortError, need
 
 ROOT = Path(__file__).resolve().parents[3]
 TOOLS = ROOT / "tools" / "port"
-GAME = "musedash"
+VERSIONS = {"2021": "musedash", "6.10": "musedash_610"}    # versión del juego: su carpeta en games/
 WSL = {"WSL_UTF8": 1}                                   # sin esto, los errores de wsl.exe salen en UTF-16
 
 
@@ -51,14 +53,22 @@ def steam_libraries():
     return list(dict.fromkeys(places))
 
 
+def data_folders(place):
+    """La carpeta de datos: *_Data en Windows y dentro de la aplicación en macOS."""
+    return [*place.glob("*_Data"), *place.glob("*.app/Contents/Resources/Data")]
+
+
 class Context:
     def __init__(self, env=None):
         self.env = {**read_env(ROOT / ".env"), **(os.environ if env is None else env)}
         self.root, self.tools, self.engine = ROOT, TOOLS, ROOT / "engine"
-        self.game_code = ROOT / "games" / GAME                 # código propio que se compila con el motor
+        self.version = self.env.get("MUSE_VERSION") or next(iter(VERSIONS))
+        need(self.version in VERSIONS, "MUSE_VERSION tiene que ser", " o ".join(VERSIONS) + ", y es", self.version)
+        self.game_code = ROOT / "games" / VERSIONS[self.version]   # código propio que se compila con el motor
+        self.suffix = VERSIONS[self.version][len("musedash"):]     # distingue lo de cada versión: carpetas de trabajo y de la consola
         self.game_port = self.game_code / "port"               # ajustes y cambios de este juego
         self.settings = json.loads((self.game_port / "game.json").read_text(encoding="utf-8"))
-        self.work = Path(self.env.get("MUSE_WORK") or ROOT / "out" / "port").absolute()
+        self.work = Path(self.env.get("MUSE_WORK") or ROOT / "out" / ("port" + self.suffix)).absolute()
         self.jobs = int(self.env.get("JOBS") or max(1, (os.cpu_count() or 2) - 2))
         self.python = sys.executable
         w = self.work
@@ -82,18 +92,18 @@ class Context:
     # ---- Entradas del usuario
     @property
     def game(self):
-        """Carpeta de la compilación de 2021. Solo lectura."""
+        """Carpeta de la copia del juego de esta versión. Solo lectura."""
         given = self.env.get("MUSE_GAME")
         steam = self.settings["steam"]
         places = [Path(given)] if given else [p / "steamapps" / "content" / ("app_%s" % steam["app"]) / ("depot_%s" % steam["depot"]) for p in steam_libraries()]
         for place in places:
-            if len(list(place.glob("*_Data"))) == 1:
+            if len(data_folders(place)) == 1:
                 return place
-        raise PortError("no encuentro la compilación de 2021 del juego. Descárgala como explica docs/PORT_BUILD.md o indica su carpeta en MUSE_GAME")
+        raise PortError("no encuentro la versión %s del juego. Descárgala como explica docs/PORT_BUILD.md o indica su carpeta en MUSE_GAME" % self.version)
 
     @property
     def game_data(self):
-        return next(self.game.glob("*_Data"))
+        return data_folders(self.game)[0]
 
     @property
     def unity(self):
@@ -152,7 +162,7 @@ class Context:
                 home = str(Path.home())
             need(home.startswith("/"), "WSL no responde:", home)
             values = {}
-            for name, folder in (("MUSE_LINUX_WORK", "~/muse_port"), ("XSDK_ROOT", "~/xsdk"), ("XSDK_TOOLCHAIN", "~/xsdk-gcc")):
+            for name, folder in (("MUSE_LINUX_WORK", "~/muse_port" + self.suffix), ("XSDK_ROOT", "~/xsdk"), ("XSDK_TOOLCHAIN", "~/xsdk-gcc")):
                 value = (self.env.get(name) or folder).rstrip("/")
                 values[name] = home + value[1:] if value == "~" or value.startswith("~/") else value
                 need(values[name].startswith("/"), name, "tiene que ser una ruta completa de Linux, como /home/usuario/carpeta o ~/carpeta:", value)

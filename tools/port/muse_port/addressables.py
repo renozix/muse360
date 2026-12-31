@@ -1,4 +1,4 @@
-"""El catálogo de Addressables 1.18: leerlo y pasarlo al orden de bytes de la consola.
+"""El catálogo de Addressables 1.18 y 1.21: leerlo y pasarlo al orden de bytes de la consola.
 
 catalog.json guarda sus tablas en binario y C# lee parte con BitConverter, que en la consola es big-endian. convert invierte esos
 campos, y solo esos: las dos cuentas, las longitudes de texto y los números sueltos. El resto lo monta byte a byte el propio C# y se
@@ -138,10 +138,24 @@ def convert(raw):
     return out, old, sum(map(len, places.values()))
 
 
-def check_settings(raw, version):
-    """settings.json tiene que ser de esa versión y pedir solo el catálogo suelto que va al lado."""
+def convert_settings(raw, version):
+    """Los bytes del settings.json de la consola. Tiene que ser de esa versión y pedir solo el catálogo suelto que va al lado.
+
+    Las opciones de cada catálogo son un objeto como los de sus tablas, escrito byte a byte, y se invierten igual."""
     s = json.loads(raw)
     need(s["m_AddressablesVersion"] == version, "el juego usa Addressables %s y se esperaba %s" % (s["m_AddressablesVersion"], version))
     where = s["m_CatalogLocations"]
     need([w["m_InternalId"] for w in where] == [ROOT + "/catalog.json"] and not where[0]["m_Dependencies"] and not s["m_IsLocalCatalogInBundle"],
          "el catálogo no es un archivo local suelto")
+    old = bytes(where[0].get("SerializedData", ()))
+    if not old:
+        return raw
+    new = bytearray(old)
+    found, end = fields(new, 0)
+    need(end == len(new), "settings.json: sobran bytes en las opciones del catálogo")
+    for at, n in found:
+        new[at:at + n] = new[at:at + n][::-1]
+    need(value(new, 0, BIG) == value(old, 0, LITTLE), "settings.json: las opciones convertidas no dicen lo mismo")
+    before, after = (b'"SerializedData":[%s]' % b",".join(b"%d" % x for x in b) for b in (old, new))
+    need(raw.count(before) == 1, "settings.json: no encuentro las opciones del catálogo")
+    return raw.replace(before, after)

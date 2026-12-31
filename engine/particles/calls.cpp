@@ -97,6 +97,10 @@ void muse_ParticleSystem_Simulate(Il2CppObject* self, float t, bool withChildren
 	});
 }
 void muse_ParticleSystem_Emit_Internal(Il2CppObject* self, int32_t count) { ParticleData* s = self_of(self); if (count > 0) system_emit(s, count); }
+bool muse_ParticleSystem_get_isPaused(Il2CppObject* self) { return self_of(self)->paused; }
+bool muse_ParticleSystem_get_isPlaying(Il2CppObject* self) { const ParticleData* s = self_of(self); return !s->paused && system_alive(s); }
+bool muse_ParticleSystem_get_isStopped(Il2CppObject* self) { const ParticleData* s = self_of(self); return !s->paused && !system_alive(s); }
+bool muse_ParticleSystem_get_isEmitting(Il2CppObject* self) { const ParticleData* s = self_of(self); return !s->paused && s->running; }
 int32_t muse_ParticleSystem_get_particleCount(Il2CppObject* self) { return self_of(self)->count; }
 uint32_t muse_ParticleSystem_get_randomSeed(Il2CppObject* self) { return self_of(self)->seed; }
 void muse_ParticleSystem_set_randomSeed(Il2CppObject* self, uint32_t value) { self_of(self)->seed = value; }
@@ -178,6 +182,7 @@ void muse_ParticleSystem_EmissionModule_set_enabled_Injected(MuseParticleSystem_
 	s->modules = value ? s->modules | M_EMISSION : s->modules & ~(uint32_t)M_EMISSION;
 	if (s->running) system_reserve(s);
 }
+void muse_ParticleSystem_EmissionModule_get_rateOverTime_Injected(MuseParticleSystem_EmissionModule* _unity_self, MuseParticleSystem_MinMaxCurve* ret) { curve_get(self_of(_unity_self)->curves[C_RATE], ret); }
 void muse_ParticleSystem_EmissionModule_set_rateOverTime_Injected(MuseParticleSystem_EmissionModule* _unity_self, MuseParticleSystem_MinMaxCurve* value)
 {
 	ParticleData* s = self_of(_unity_self);
@@ -208,6 +213,10 @@ void muse_ParticleSystem_EmissionModule_SetBurst_Injected(MuseParticleSystem_Emi
 void muse_ParticleSystem_ColorOverLifetimeModule_set_color_Injected(MuseParticleSystem_ColorOverLifetimeModule* _unity_self, MuseParticleSystem_MinMaxGradient* value) { tint_set(&self_of(_unity_self)->tints[T_LIFE], *value); }
 void muse_ParticleSystem_VelocityOverLifetimeModule_set_zMultiplier_Injected(MuseParticleSystem_VelocityOverLifetimeModule* _unity_self, float value) { self_of(_unity_self)->curves[C_VELOCITY + 2].scalar = value; }
 
+int32_t muse_ParticleSystemRenderer_get_renderMode(Il2CppObject* self) { return muse_self<ParticleRendererData>(self)->mode; }
+void muse_ParticleSystemRenderer_set_renderMode(Il2CppObject* self, int32_t value) { muse_self<ParticleRendererData>(self)->mode = value; }
+Il2CppObject* muse_ParticleSystemRenderer_get_mesh(Il2CppObject* self) { return muse_managed_id(muse_self<ParticleRendererData>(self)->mesh); }
+void muse_ParticleSystemRenderer_set_mesh(Il2CppObject* self, Il2CppObject* value) { muse_self<ParticleRendererData>(self)->mesh = muse_id(muse_argument<MuseObject>(value)); }
 int32_t muse_ParticleSystemRenderer_GetMeshes(Il2CppObject* self, Il2CppArray* meshes)
 {
 	const ParticleRendererData* d = muse_self<ParticleRendererData>(self);
@@ -217,12 +226,19 @@ int32_t muse_ParticleSystemRenderer_GetMeshes(Il2CppObject* self, Il2CppArray* m
 	return 1;
 }
 
-// Los tres únicos números de un sistema que animan los clips de los datos. Hay un cuarto con el nombre antiguo del ritmo
-// (EmissionModule.rate.scalar) que Unity 2019 ya no enlaza: se devuelve como desconocido.
+// Los tres únicos números de un sistema que animan los clips de los datos, y el interruptor de la emisión. Hay otro con el nombre antiguo del
+// ritmo (EmissionModule.rate.scalar) que Unity 2019 ya no enlaza: se devuelve como desconocido.
 bool muse_particle_property(MuseId system, uint32_t attribute, float* value, bool write)
 {
 	ParticleData* s = muse_ref<ParticleData>(system);
 	if (s == NULL || s->type->class_id != MUSE_CLASS_ParticleSystem) return false;
+	if (attribute == 0x40CA81B5u)                    // EmissionModule.enabled
+	{
+		const bool on = (s->modules & M_EMISSION) != 0, want = *value > 0.001f || *value < -0.001f;
+		if (!write) *value = on;
+		else if (want != on) { s->modules ^= M_EMISSION; if (s->running) system_reserve(s); }
+		return true;
+	}
 	float* at;
 	switch (attribute)
 	{

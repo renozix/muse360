@@ -179,6 +179,8 @@ Sale de `AssetBundle.m_Container` o, en `globalgamemanagers`, de `ResourceManage
 
 `i32` m_FileID, `u32` serie, `i64` pathID. Es `m_PreloadTable`, sin cambios de orden.
 
+Esta tabla va siempre justo delante de las cadenas, y las cadenas cierran los metadatos. El motor no la usa, porque cierra cada lote por referencias. Al abrir un archivo se la salta y pone las cadenas en su lugar: en la copia en memoria cambian `tam_meta` (12), la cuenta (76) y la posición de las cadenas (80), y ya no valen ni el CRC-32 ni los campos 24 y 28 del contenedor. Si las posiciones no fueran esas, lee los metadatos enteros.
+
 ### Vértices e índices
 
 En `Mesh` y `Sprite`, `m_VertexData.m_DataSize` y `m_IndexBuffer` son bytes para el esquema, pero sus números ya van en big-endian según `m_Channels` y `m_IndexFormat` (16 bits en los sprites).
@@ -230,8 +232,8 @@ Las clases del motor (Transform, Camera…) tienen un único esquema por compila
 
 ## Operaciones
 
-- `AssetBundle.LoadFromFile`: nombre del archivo, lectura de `tam_meta`, alta de sus series por nombre. Los datos no hacen falta hasta el primer asset.
-- `LoadAsset`: búsqueda binaria en el contenedor por hash; se cargan la precarga y el objeto. Unity acepta también el nombre sin carpeta o sin extensión: para eso se recorre el contenedor.
+- `AssetBundle.LoadFromFile`: nombre del archivo, lectura de los metadatos sin la precarga, alta de sus series por nombre. Los datos no hacen falta hasta el primer asset.
+- `LoadAsset`: búsqueda binaria en el contenedor por hash; se cargan el objeto y lo que alcanzan sus referencias, sin mirar la precarga. Unity acepta también el nombre sin carpeta o sin extensión: para eso se recorre el contenedor.
 - `Resources.Load`: contenedor de `globalgamemanagers`; el `serie` de la entrada es esa, y `m_FileID` pasa por sus externos.
 - Escena de compilación: `BuildSettings.scenes` de `globalgamemanagers` da el índice n, y el archivo es `level<n>`.
 - Escena de bundle: contenedor, por ruta. `m_Dependencies` del objeto `AssetBundle` da los bundles previos, y `PreloadData` de su `sharedAssets` lo que hay que cargar antes.
@@ -244,7 +246,9 @@ Las clases del motor (Transform, Camera…) tienen un único esquema por compila
 | Paquete público de tipos, que viene con UnityPy | clases del motor que solo están en archivos sueltos | hash de Unity |
 | Ensamblados del juego, con `tools/port/managed/schema` | scripts que solo están en archivos sueltos | hash de Unity |
 
-Un hash que no coincide es un error, con una excepción: en los scripts de los módulos del motor (`UnityEngine.*Module.dll`) cuenta campos del editor que sus ensamblados ya no traen. El conversor avisa de cada uno y queda la prueba que pasan todos los objetos: tienen que leerse justo hasta su último byte y con el relleno a cero.
+El hash de un script cuenta también campos que solo existen en el editor: `tangentMode` en cada punto de una curva y los de paquetes públicos que `typetree.py` lista en `EDITOR_FIELDS`.
+
+Un hash que no coincide es un error, con dos excepciones: los scripts de los módulos del motor (`UnityEngine.*Module.dll`), donde cuenta campos del editor que sus ensamblados ya no traen, y las tres clases de AudioMixer, que son del editor; de estas se exige que el typetree del archivo y el del paquete público sean iguales. El conversor avisa de cada uno y queda la prueba que pasan todos los objetos: tienen que leerse justo hasta su último byte y con el relleno a cero.
 
 ## El audio Vorbis
 
@@ -259,4 +263,5 @@ Un FSB5 no lleva la cabecera `setup` de Vorbis: solo su CRC-32. Con libvorbis de
 - La compresión a DXT la hace etcpak, que es rápido y no el mejor. Un codificador mejor no cambia el formato.
 - Los shaders conservan sus propiedades, pero su programa es de Direct3D 11 y va en `RAWB`: no sirve en la consola. Los traduce el paso `shaders`.
 - Los bytes opacos no se tocan. Lo que una biblioteca de serialización guarde en un campo de bytes, o el contenido binario de un `TextAsset`, sigue en little-endian.
-- No se admiten referencias administradas (`SerializeReference`), búferes fijos ni otra versión de Unity: son un error.
+- De `SerializeReference` solo se admite un objeto sin datos propios por campo, en la raíz de un script de un archivo suelto. El campo queda como una estructura con `id`, y al final va `references`: versión, la clase de cada objeto y la que cierra la lista. El motor salta los dos, así que vale lo que ponga el constructor de C#. Cualquier otro uso es un error.
+- No se admiten búferes fijos ni otra versión de Unity: son un error.

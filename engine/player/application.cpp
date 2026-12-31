@@ -54,7 +54,16 @@ void muse_Application_Quit(int32_t exitCode) { ONLY_MAIN(); muse_player_quit(exi
 Il2CppString* muse_Application_get_dataPath() { return muse_string_new(data_path); }
 Il2CppString* muse_Application_get_streamingAssetsPath() { return muse_string_new(streaming_path); }
 Il2CppString* muse_Application_get_persistentDataPath() { return muse_string_new(persistent_path); }
+// Lo temporal va con la partida: es lo único escribible que no se vacía por su cuenta.
+Il2CppString* muse_Application_get_temporaryCachePath() { return muse_string_new(persistent_path); }
 Il2CppString* muse_Application_get_productName() { return muse_string_new(muse_settings.product); }
+// Los datos no traen el identificador del programa: se compone como el que propone Unity.
+Il2CppString* muse_Application_get_identifier()
+{
+	char text[160];
+	snprintf(text, sizeof(text), "com.%s.%s", muse_settings.company ? muse_settings.company : "", muse_settings.product ? muse_settings.product : "");
+	return muse_string_new(text);
+}
 Il2CppString* muse_Application_get_companyName() { return muse_string_new(muse_settings.company); }
 Il2CppString* muse_Application_get_version() { return muse_string_new(muse_settings.version); }
 Il2CppString* muse_Application_get_unityVersion() { return muse_string_new(muse_settings.unity_version); }
@@ -127,6 +136,14 @@ void muse_Screen_SetResolution(int32_t width, int32_t height, int32_t, int32_t)
 	if (width != muse_settings.width || height != muse_settings.height) muse_warn_once("Screen.SetResolution", "la salida es fija");
 }
 void muse_Screen_get_currentResolution_Injected(MuseResolution* ret) { ret->m_Width = muse_settings.width; ret->m_Height = muse_settings.height; ret->m_RefreshRate = muse_settings.refresh; }
+Il2CppArray* muse_Screen_get_resolutions()
+{
+	static Il2CppClass* element;
+	if (element == NULL) element = il2cpp_class_from_name(il2cpp_assembly_get_image(il2cpp_domain_assembly_open(il2cpp_domain_get(), "UnityEngine.CoreModule")), "UnityEngine", "Resolution");
+	Il2CppArray* a = il2cpp_array_new(element, 1);
+	muse_Screen_get_currentResolution_Injected(muse_items<MuseResolution>(a));
+	return a;
+}
 int32_t muse_Screen_get_width() { return muse_settings.width; }
 int32_t muse_Screen_get_height() { return muse_settings.height; }
 float muse_Screen_get_dpi() { return 96; }              // el valor de Windows sin escalado
@@ -156,6 +173,23 @@ Il2CppString* muse_SystemInfo_GetDeviceModel() { return muse_string_new("Xbox 36
 Il2CppString* muse_SystemInfo_GetDeviceName() { return muse_string_new("Xbox 360"); }
 Il2CppString* muse_SystemInfo_GetDeviceUniqueIdentifier() { return muse_string_new("n/a"); }    // SystemInfo.unsupportedIdentifier
 Il2CppString* muse_SystemInfo_GetProcessorType() { return muse_string_new("IBM Xenon"); }
+Il2CppString* muse_SystemInfo_GetOperatingSystem() { return muse_string_new("Xbox 360"); }
+int32_t muse_SystemInfo_GetProcessorCount() { return 6; }
+int32_t muse_SystemInfo_GetPhysicalMemoryMB() { return 512; }
+Il2CppString* muse_SystemInfo_GetGraphicsDeviceName() { return muse_string_new("Xenos"); }
+Il2CppString* muse_SystemInfo_GetGraphicsDeviceVendor() { return muse_string_new("ATI"); }
+Il2CppString* muse_SystemInfo_GetGraphicsDeviceVersion() { return muse_string_new("Direct3D 9 [Xenos]"); }
+bool muse_SystemInfo_GetGraphicsMultiThreaded() { return false; }
+int32_t muse_SystemInfo_GetMaxTextureSize() { return 8192; }
+int32_t muse_SystemInfo_GetMaxCubemapSize() { return 8192; }
+bool muse_SystemInfo_SupportsAccelerometer() { return false; }
+bool muse_SystemInfo_IsGyroAvailable() { return false; }
+bool muse_SystemInfo_SupportsLocationService() { return false; }
+bool muse_SystemInfo_SupportsInstancing() { return false; }
+bool muse_SystemInfo_Supports2DArrayTextures() { return true; }
+bool muse_SystemInfo_Supports3DTextures() { return true; }
+bool muse_SystemInfo_Supports3DRenderTextures() { return false; }
+bool muse_SystemInfo_SupportsCubemapArrayTextures() { return false; }
 int32_t muse_SystemInfo_GetOperatingSystemFamily() { return FAMILY_WINDOWS; }
 int32_t muse_SystemInfo_GetDeviceType() { return DEVICE_DESKTOP; }
 int32_t muse_SystemInfo_GetGraphicsDeviceType() { return GRAPHICS_DIRECT3D11; }   // la única API de los datos
@@ -206,6 +240,8 @@ int32_t muse_SystemInfo_GetGraphicsFormat(int32_t format) { return format == 1 ?
 
 int64_t muse_Profiler_GetMonoUsedSizeLong() { return il2cpp_gc_get_used_size(); }
 intptr_t muse_ProfilerMarker_Internal_Create(Il2CppString*, uint16_t) { return 0; }
+void muse_ProfilerMarker_Internal_Begin(intptr_t) {}
+void muse_ProfilerMarker_Internal_End(intptr_t) {}
 intptr_t muse_CustomSampler_CreateInternal(Il2CppString*) { return 0; }
 void muse_JobHandle_ScheduleBatchedJobs() {}            // no hay cola de trabajos que despachar
 bool muse_SplashScreen_get_isFinished() { return true; }

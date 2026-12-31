@@ -196,7 +196,10 @@ void draw_values_canvas(const RMatrix* object, RTexture main, RTexture alpha, co
 void draw_object(const RMatrix* matrix);                // identidad si es NULL
 void draw_geometry(RMaterial material, u32 pass, u32 keywords, u32 state, const Geometry& geometry);
 // Todos los pases que tocan en la vía directa, con las copias de pantalla que pidan.
-void draw_material(RMaterial material, u32 keywords, u32 state, const Geometry* geometry, u32 count);
+// every: también los pases con un LightMode que ninguna cámara dibuja, que es lo que hace una lista de órdenes si no se le dice el pase.
+void draw_material(RMaterial material, u32 keywords, u32 state, const Geometry* geometry, u32 count, bool every = false);
+// st: escala (xy) y desplazamiento (zw) de la uv. raw: si el origen es la pantalla, se copia como está en la memoria, con la fila de arriba en v = 0.
+void blit_draw(RTexture source, RTexture target, RMaterial material, int pass, const RVec4& st, bool raw);
 
 struct View { RMatrix view, projection; float position[3]; float near_clip, far_clip; bool orthographic; float size; };
 void view_set(const View& view, bool matrices_only = false);      // según el destino puesto: llamarla después de target_set. matrices_only: un Blit conserva los demás datos de la última cámara

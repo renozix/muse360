@@ -1,0 +1,20 @@
+{
+ "why": "Cada casilla de la lista de canciones dejaba una espera por las promociones, que llegan por la red. Sin conexión no llegan nunca: las esperas se acumulaban, se miraban en cada fotograma y retenían la lista entera después de destruirla. Si al preguntar no están, la casilla se queda sin promoción, que es lo que enseña mientras espera.",
+ "changes": [
+  {
+   "name": "U3CU3CRefreshAndShowU3Eg__SetDataU7C0U3Ed_MoveNext",
+   "sha256": "6c168f4e2f06617f90cb7c066c492a9f17e0560c3d2dd32e553de967ac24a8fa",
+   "edits": [
+    {
+     "line": 77,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (!@{U3CU3Ec_U3CRefreshAndShowU3Eb__7_1_m}((@{65:2} *)NULL, NULL)) return (bool)0; /* muse360: sin red no llegan */",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

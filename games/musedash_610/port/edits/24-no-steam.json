@@ -1,0 +1,140 @@
+{
+ "why": "Sin Steam no se sabe quién juega ni en qué aparato. La pregunta por la Steam Deck se hacía en cada fotograma y lanzaba y recogía una excepción cada vez: responde que no. Los datos del aparato que acompañan a la consulta de permisos van sin el número de Steam, porque pedirlo cortaba la entrada al menú antes de llegar a la consulta; no se pone otro en su lugar y la consulta sigue igual. La lista de precios de la tienda tampoco lo lleva, por lo mismo: pedirlo cortaba a medias la apertura del panel de contenido. Al crear el gestor de Steam no se llama a su arranque, que lanzaba una excepción: vale que no está iniciado, y el juego sigue por el camino que ya tiene para eso. Tampoco se pregunta a la tienda por la primera compra ni por las compras que restaurar, porque la pregunta moría al pedir el número de Steam: se quita la consulta entera y nada queda como comprado. Quitar solo la primera dejaría salir la segunda con el número a cero. Discord no existe en la consola: no se intenta abrir y sus campos se quedan vacíos, como los dejaba el fallo. La lista de interfaces de red, que se pide para el identificador del aparato, sale vacía por el camino de fallo que ya tenía, sin lanzar la excepción dos veces en cada entrada a la lista de canciones; el identificador es el mismo que antes. El canje de códigos y la subida de una puntuación mandan vacío el número de Steam, porque pedirlo los cortaba sin aviso; sus comprobaciones de sesión siguen igual.",
+ "changes": [
+  {
+   "name": "SteamManager_IsSteamDeck",
+   "sha256": "82488ea4cae13617377d864203c1050b5837a80d78b79cd55953d8162a22be2b",
+   "edits": [
+    {
+     "line": 2,
+     "column": 1,
+     "cut": 246,
+     "put": [
+      "return"
+     ]
+    },
+    {
+     "line": 8,
+     "column": 18,
+     "cut": 4160,
+     "put": [
+      " /* muse360: no hay Steam */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AccountCanvas_GetDeviceData",
+   "sha256": "9bd5aecd21ac32984f9b62877ac37995967243bb59e4aada2c034abad88658a1",
+   "edits": [
+    {
+     "line": 46,
+     "column": 2,
+     "cut": 783,
+     "put": [
+      "/* muse360: sin número de Steam */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "PCIAPManager_InitProductPCIAPProductInfos",
+   "sha256": "3df76321c44787ff8b5a9c1cbd163e37f26ec099bb12e82028c2ccd212b7c7cc",
+   "edits": [
+    {
+     "line": 16,
+     "column": 2,
+     "cut": 366,
+     "put": [
+      "/* muse360: sin número de Steam */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SteamManager_Awake",
+   "sha256": "43b0a4d7482fe3408c8cff4ea4c0394491899cea43d4d364b248f572381dac3b",
+   "edits": [
+    {
+     "line": 44,
+     "column": 13,
+     "cut": 81,
+     "put": [
+      "false; /* muse360: Steam no está iniciado */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SteamStorePurchase_RestorePurchaseAll",
+   "sha256": "9c55507ffb02706559c605ce4956d961f2dde747ae9b5e85b2e4140ee47f000e",
+   "edits": [
+    {
+     "line": 2,
+     "column": 1,
+     "cut": 787,
+     "put": [
+      "/* muse360: sin Steam no hay compras que consultar, y nada queda como comprado */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "DiscordManager_InitDiscord",
+   "sha256": "f75bc5bc5ef895ad6081e9042c93fb842e6e58076f24b40b458c3c1cfe5896f3",
+   "edits": [
+    {
+     "line": 2,
+     "column": 1,
+     "cut": 3913,
+     "put": [
+      "/* muse360: no hay Discord */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SystemNetworkInterface_GetNetworkInterfaces",
+   "sha256": "5d6dbddbf1760e71921f39243513b453391fde88ec0dd8011f6288ef2be91182",
+   "edits": [
+    {
+     "line": 22,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tgoto CATCH_000d; /* muse360: sin interfaces de red a la vista */",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TerminalManager_GetThirdPlatformID",
+   "sha256": "6447fdf94fc059cc17e260c5d63771cd5c1df6987fc05e6cca387be6f76d24b4",
+   "edits": [
+    {
+     "line": 12,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "return L_0; /* muse360: sin número de Steam */"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "GameAccountSystem_PrepareUploadScore",
+   "sha256": "8d85b96aa2cf94f3c0fd42fec57693c00531f7479fb83986225740d8ffca6ef6",
+   "edits": [
+    {
+     "line": 103,
+     "column": 2,
+     "cut": 475,
+     "put": [
+      "/* muse360: sin número de Steam; el campo ya está vacío */"
+     ]
+    }
+   ]
+  }
+ ]
+}

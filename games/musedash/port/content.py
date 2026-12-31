@@ -13,7 +13,8 @@ DIFFICULTIES = "12345"
 LEFT_OUT = {CHART, MUSIC}                                    # portadas y muestras se quedan: el juego las enseña bloqueadas
 SCENE = "UnityEngine.ResourceManagement.ResourceProviders.SceneInstance"
 START_CLASS = "WelcomeProgram"
-HIDDEN_CLASS, HIDDEN_LAYOUT = "OptionSelect", "HorizontalLayoutGroup"
+OPTIONS, HIDDEN_LAYOUT = "OptionSelect", "HorizontalLayoutGroup"
+HIDDEN_CLASSES = OPTIONS,
 
 
 # ---- Contenido de pago
@@ -89,7 +90,7 @@ def left_out(data):
 def hidden(objects):
     """Los botones de prueba de la pantalla de opciones, que en algunas escenas vienen activos: la única fila que cuelga del objeto
     con OptionSelect."""
-    for component in objects.of_class(HIDDEN_CLASS):
+    for component in objects.of_class(OPTIONS):
         rows = [child for child in objects.children(objects.owner(component)) if any(objects.type(c).name == HIDDEN_LAYOUT for c in objects.components(child))]
         need(len(rows) == 1, "la pantalla de opciones no es la esperada: no sé qué botones son de prueba")
         yield rows[0]

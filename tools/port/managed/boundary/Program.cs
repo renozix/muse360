@@ -23,6 +23,19 @@ var icalls = lib.Methods.Where(d => d.IsInternalCall && d.Module.Assembly.Name.N
 var icallNames = Names(icalls.Select(x => x.D).ToList());
 foreach (var x in icalls) foreach (var t in x.D.Parameters.Select(p => p.ParameterType).Append(x.D.ReturnType)) native.RegisterElement(t);
 
+// El motor implementa llamadas que un juego no usa y el recorte le quita. Se declaran también, con los tipos que les falten, para que el
+// mismo motor compile con cualquiera; no entran en la tabla, porque nadie las llama.
+var kept = icalls.Select(x => Resolved(x.D)).ToHashSet();
+var full = new Library(whole);
+var fullNative = new Native(full);
+var unused = new List<Function>();
+foreach (var d in full.Methods.Where(d => d.IsInternalCall && d.Module.Assembly.Name.Name.StartsWith("UnityEngine") && !kept.Contains(Resolved(d)) && full.Knows(d)).OrderBy(Resolved, StringComparer.Ordinal))
+{
+	unused.Add(new(d, fullNative.C(d.ReturnType), fullNative.Parameters(d, true), fullNative.Parameters(d, false)));
+	foreach (var t in d.Parameters.Select(p => p.ParameterType).Append(d.ReturnType)) fullNative.RegisterElement(t);
+}
+var unusedNames = Names(unused.Select(x => x.D).ToList());
+
 // ---------- Métodos que llama el motor ----------
 var marked = lib.Methods.Where(HasNativeMark).OrderBy(d => d.Module.Assembly.Name.Name + "|" + d.FullName, StringComparer.Ordinal).ToList();
 var callNames = Names(marked);
@@ -55,6 +68,11 @@ if (shared.Select(x => x.Name).Distinct().Count() != shared.Count) throw new Exc
 Directory.CreateDirectory(folder);
 sb.Append("// Tipos por valor que cruzan la frontera, con la disposición que les da il2cpp en la consola (32 bits, big-endian).\n#pragma once\n#include \"il2cpp-config.h\"\n#include \"il2cpp-api-types.h\"\n\n");
 foreach (var s in native.Structs) sb.Append($"// {s.Key} ({s.Size} bytes)\n{s.Text}\n");
+var known = native.Structs.ToDictionary(s => s.Key, s => s.Name);
+var more = fullNative.Structs.Where(s => !known.ContainsKey(s.Key)).ToList();
+if (fullNative.Structs.Any(s => known.TryGetValue(s.Key, out var name) && name != s.Name) || more.Any(s => known.ContainsValue(s.Name))) throw new Exception("un tipo cambia de nombre de C++ con el recorte");
+sb.Append("// ---- Tipos que solo usan las llamadas que quitó el recorte\n\n");
+foreach (var s in more) sb.Append($"// {s.Key} ({s.Size} bytes)\n{s.Text}\n");
 Write("muse_types.gen.h");
 
 sb.Append("// Prototipos de las llamadas internas de UnityEngine. Implementar una es definirla en cualquier .cpp que incluya esta\n// cabecera: con enlace de C, una firma distinta es error de compilación y la definición sustituye al símbolo débil.\n// En comentario, el nombre con el que se resuelve; [hilos] = Unity la marca segura fuera del hilo principal.\n#pragma once\n#include \"muse_types.gen.h\"\n\n");
@@ -66,7 +84,10 @@ foreach (var (d, ret, pars, _) in icalls)
 	bool threads = HasFlag(d, "IsThreadSafe") || Attribute(d, "ThreadSafeAttribute") != null;
 	sb.Append($"// {d.ReturnType.FullName} {Resolved(d)}{(threads ? " [hilos]" : "")}\n{ret} muse_{icallNames[d]}({pars});\n");
 }
-sb.Append("\n}\n");
+sb.Append("\n// ---- Las que quitó el recorte: este juego no las usa. Si una comparte nombre con otra de arriba, no se declara\n");
+var taken = icallNames.Values.ToHashSet();
+foreach (var (d, ret, pars, _) in unused) if (!taken.Contains(unusedNames[d])) sb.Append($"{ret} muse_{unusedNames[d]}({pars});\n");
+sb.Append("}\n");
 Write("muse_icalls.gen.h");
 
 sb.Append("// Un sustituto débil por llamada interna: anota el primer uso, cuenta y devuelve cero. La tabla va ordenada por nombre.\n#include \"muse_bridge.h\"\n#include \"muse_icalls.gen.h\"\n#include <string.h>\n\n#define WEAK(stub) __attribute__((weak, alias(#stub)))\n\nextern \"C\" {\n");

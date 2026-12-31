@@ -4,7 +4,7 @@ Qué se queda fuera, qué se apaga y por qué escena se empieza lo dice games/<j
 
     left_out(data)      bundles que no van a la consola
     hidden(objects)     GameObject de una serie que tienen que quedar inactivos
-    HIDDEN_CLASS        solo se buscan en las series que tienen esa clase
+    HIDDEN_CLASSES      solo se buscan en las series que tienen alguna de esas clases, y de cada una tiene que haber
     check(data)         comprueba los datos ya reunidos; devuelve una línea para el registro
     start(data)         clave de la escena con la que empieza el programa
 
@@ -140,13 +140,15 @@ class Baked:
         except ValueError:
             return None
 
-    def objects(self, class_name):
-        """(ruta, Mub, índice de la serie, Objects) de cada serie que tiene componentes de esa clase."""
+    def objects(self, class_names):
+        """(ruta, Mub, índice de la serie, Objects) de cada serie que tiene componentes de alguna de esas clases."""
+        marks = [b"\0%s\0" % name.encode() for name in class_names]
         for path in files(self.folder):
-            if b"\0%s\0" % class_name.encode() in read_tables(self.folder / path):
+            tables = read_tables(self.folder / path)
+            if any(mark in tables for mark in marks):
                 m = self.mub(path)
                 for i, s in enumerate(m.series):
-                    if any(s.types[o.type].name == class_name for o in s.objects):
+                    if any(s.types[o.type].name in class_names for o in s.objects):
                         yield path, m, i, Objects(m.data(s), s, self.schemas)
 
 
@@ -182,13 +184,14 @@ def set_byte(b, m, series, at, old, new):
 
 def switched_off(data, game):
     """{ruta: bytes nuevos} con los objetos que el juego pide apagar, y cuántos son."""
-    changed, count = {}, 0
-    for path, m, i, objects in data.objects(game.HIDDEN_CLASS):
+    changed, count, missing = {}, 0, set(game.HIDDEN_CLASSES)
+    for path, m, i, objects in data.objects(game.HIDDEN_CLASSES):
+        missing -= {name for name in missing if objects.of_class(name)}
         for path_id in game.hidden(objects):
             if objects.read(path_id)["m_IsActive"]:
                 set_byte(changed.setdefault(path, bytearray(m.bytes)), m, i, objects.active_byte(path_id), 1, 0)
                 count += 1
-    need(count, "no encuentro los objetos que hay que apagar: los datos no son los esperados")
+    need(count and not missing, "no encuentro los objetos que hay que apagar: los datos no son los esperados")
     return changed, count
 
 
@@ -243,7 +246,7 @@ def check(ctx, catalog, game, known, out, count):
     here = {p for p in known if (ctx.content / p).is_file()}
     need(not here & out, "hay contenido de pago en los datos:", len(here & out))
     need(here == known - out, "faltan bundles:", len(known - out - here))
-    states = [o.read(i)["m_IsActive"] for _, _, _, o in data.objects(game.HIDDEN_CLASS) for i in game.hidden(o)]
+    states = [o.read(i)["m_IsActive"] for _, _, _, o in data.objects(game.HIDDEN_CLASSES) for i in game.hidden(o)]
     need(len(states) >= count and not any(states), "sigue activo algo que hay que apagar")
     ctx.log("bundles: %d en el catálogo, %d de pago fuera; objetos apagados: %d" % (len(known), len(out), count))
     ctx.log(game.check(data))
@@ -260,7 +263,7 @@ def write_changed(path, data):
 def run(ctx):
     check_steam(ctx)
     game, loose = rules(ctx), {name: path.read_bytes() for name, path in catalog_files(ctx).items()}
-    addressables.check_settings(loose["settings.json"], ctx.settings["addressables"])
+    loose["settings.json"] = addressables.convert_settings(loose["settings.json"], ctx.settings["addressables"])
     loose["catalog.json"], catalog, swapped = addressables.convert(loose["catalog.json"])
     ctx.log("catálogo: %d claves, %d entradas, %d campos invertidos" % (len(catalog.keys), len(catalog.entries), swapped))
     start = check(ctx, catalog, game, *gather(ctx, catalog, game))

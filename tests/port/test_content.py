@@ -12,7 +12,7 @@ from muse_port.data.reader import Mub, Node, Object, Series, Type
 from muse_port.errors import PortError
 from muse_port.steps import content
 
-game = content.rules(Context())
+game = content.rules(Context({"MUSE_VERSION": "2021"}))
 
 
 class FakeCatalog:

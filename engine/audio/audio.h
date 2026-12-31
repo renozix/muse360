@@ -84,13 +84,14 @@ struct Voice
 	float gain[2], step;
 	int32_t loop, priority, tap;
 	float one_shot_scale;
+	float send[2]; int32_t ducked;                               // lo que manda al atenuador; si el atenuador la baja
 	// Solo del mezclador
 	uint32_t at, fraction, end_block, turn;
 	float now[2];
 	bool held, fresh, dismissed;
 	Mark marks[AUDIO_MARKS];
 };
-struct VoiceSetup { MuseId owner, clip_id; ClipData* clip; uint32_t start, delay, replaces; bool one_shot, loop, paused; float gain[2], step, scale; int32_t priority, tap; };
+struct VoiceSetup { MuseId owner, clip_id; ClipData* clip; uint32_t start, delay, replaces; bool one_shot, loop, paused; float gain[2], send[2], step, scale; int32_t priority, tap, ducked; };
 extern pthread_mutex_t voices_lock;
 extern Voice voices[AUDIO_SLOTS];
 struct VoicesLock { VoicesLock() { pthread_mutex_lock(&voices_lock); } ~VoicesLock() { pthread_mutex_unlock(&voices_lock); } };
@@ -108,6 +109,9 @@ void mixer_open();                                               // tablas y est
 void mixer_block(float* out, uint32_t block);                    // 256 parejas izquierda y derecha
 void mixer_control(bool paused, bool listener);
 double mixer_dsp_time(double clock);                             // segundos de mezcla sin contar las pausas
+// Atenuador: baja unas voces según lo fuerte que suenen otras. Solo hay uno; niveles en decibelios.
+struct Duck { float threshold, slope, knee, makeup, attack, release; };        // slope: 1/razón - 1; attack y release: parte que se anda en un bloque
+void mixer_duck(const Duck* duck);                               // hilo principal; NULL lo quita
 void output_open();
 void output_close();
 extern double output_idle;                                       // sin salida abierta, el reloj y los bloques recogidos salen de aquí
@@ -120,13 +124,21 @@ extern void (*output_tap)(uint32_t block, const float* frame);   // para las pru
 int32_t tap_of(MuseId owner);
 void tap_read(int32_t tap, int32_t channel, float* to, uint32_t count);
 
+// ---- AudioMixer: el volumen de cada grupo y un atenuador con sus envíos. Los demás efectos y el tono no están hechos.
+struct MixerGuid { uint32_t word[4]; bool operator==(const MixerGuid& o) const { return memcmp(word, o.word, sizeof(word)) == 0; } };
+struct MixerGroup : MuseObject { MuseId mixer; MixerGuid guid; MuseArray<MuseId> children; };
+struct GroupPath { float gain, send; bool ducked; };             // de un grupo a la salida: volumen, parte que va al atenuador, si pasa por él
+void groups_types();
+GroupPath group_path(MuseId group);                              // 1, 0 y false sin grupo
+
 // ---- Fuentes
-struct AudioSource : MuseAudioSource { uint32_t start; float spatial; bool paused, live; };
+struct AudioSource : MuseAudioSource { uint32_t start; float spatial; bool paused, live; MuseId group; GroupPath path; };
 void source_types();
 void sources_phase();                                            // ganancias, playing y voces terminadas
 void sources_stop_clip(ClipData* data);
 void sources_stop_all();
 void sources_visit(MuseVisitor* visitor);
+void sources_regroup();                                          // cambió algún valor de un AudioMixer
 
 template<class T> inline T atomic_get(const T* p) { return __atomic_load_n(p, __ATOMIC_ACQUIRE); }
 template<class T> inline void atomic_put(T* p, T v) { __atomic_store_n(p, v, __ATOMIC_RELEASE); }

@@ -100,4 +100,4 @@ const char* muse_panels_line(char* out, size_t size)
 	return out;
 }
 
-const MuseGame muse_game = { "Muse Dash 360", welcome_ask, welcome_waiting, welcome_busy, welcome_press, welcome_update, account_window, listens_asleep, listener_exit, muse_panels_line, dump };
+const MuseGame muse_game = { "Muse Dash 360", welcome_ask, welcome_waiting, welcome_busy, welcome_press, welcome_update, account_window, listens_asleep, listener_exit, NULL, muse_panels_line, dump };

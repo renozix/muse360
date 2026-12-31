@@ -4,7 +4,7 @@
 //
 // Por clase sale una línea "#ensamblado|espacio|clase|motivo" (el motivo, si no se puede) y otra por campo: nivel, especie, tipo y
 // nombre, separados por tabuladores. Especies: P número, S cadena, O referencia a un objeto, B estructura del motor, A matriz o
-// List (su elemento va debajo), C clase o estructura con [Serializable].
+// List (su elemento va debajo), C clase o estructura con [Serializable], R objeto guardado con [SerializeReference].
 using Mono.Cecil;
 using System.Text;
 
@@ -109,7 +109,13 @@ class Layout
         foreach (var (type, generic) in types) foreach (var f in type.Fields)
         {
             if (f.IsStatic || f.IsLiteral || f.IsInitOnly || f.IsNotSerialized) continue;
-            if (Has(f, "UnityEngine.SerializeReference")) throw new NotSupportedException("SerializeReference");
+            if (Has(f, "UnityEngine.SerializeReference"))
+            {
+                // En el campo solo va un número; el objeto queda al final del script. Dentro de otra clase o en una matriz no hay ninguno.
+                if (depth > 0 || Item(f.FieldType) != null) throw new NotSupportedException("SerializeReference en un sitio desconocido");
+                Put(level, "R", "", f.Name);
+                continue;
+            }
             if (!f.IsPublic && !Has(f, "UnityEngine.SerializeField")) continue;
             if (Has(f, "System.Runtime.CompilerServices.FixedBufferAttribute")) throw new NotSupportedException("búfer fijo");
             var field = Fill(f.FieldType, generic);

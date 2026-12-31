@@ -26,6 +26,9 @@ uint32_t clock_at;
 float tap_ring[TAPS + 1][TAP_FRAMES * 2] __attribute__((aligned(16)));
 uint32_t tap_count[TAPS + 1], tap_used[TAPS + 1], tap_turn;
 MuseId tap_owner[TAPS];
+Duck duck;                                                  // lo escribe el principal, palabra a palabra: a lo sumo un bloque sale con mandos mezclados
+bool duck_on;
+float duck_energy, duck_db, duck_gain = 1;                  // solo del mezclador: lo enviado en el bloque, bajada y ganancia de ahora
 // Filtro de 8 puntos en 64 fases y su diferencia con la siguiente: cada coeficiente va repetido para izquierda y derecha.
 float filter[PHASES][2][TAPS_FIR * 2] __attribute__((aligned(16)));
 int16_t raw[ROOM * 2] __attribute__((aligned(16)));
@@ -182,6 +185,35 @@ void add(float* out, float* now, const float* goal)
 	now[0] = goal[0]; now[1] = goal[1];
 }
 
+// Energía que la voz manda al atenuador en este bloque.
+float sent(float left, float right)
+{
+	const V4 g = { left, right, left, right };
+	const V4* in = (const V4*)voice_out;
+	V4 sum = { 0, 0, 0, 0 };
+	for (uint32_t i = 0; i < AUDIO_BLOCK / 2; i++) { const V4 x = in[i] * g; sum += x * x; }
+	return sum[0] + sum[1] + sum[2] + sum[3];
+}
+// Ganancia del atenuador para este bloque, con lo enviado en el anterior: esos 5 ms no se notan en un ataque de decenas, y a cambio
+// da igual en qué orden se mezclen las voces. La bajada se suaviza en decibelios, y en reposo la ganancia es exactamente 1.
+void duck_step()
+{
+	const float energy = duck_energy;
+	duck_energy = 0;
+	if (!atomic_get(&duck_on)) { duck_db = 0; duck_gain = 1; return; }
+	float goal = 0;
+	if (energy > 0)
+	{
+		const float over = 10 * log10f(energy * (1.0f / (2 * AUDIO_BLOCK))) - duck.threshold, half = duck.knee * 0.5f;
+		if (over >= half) goal = duck.slope * over;
+		else if (over > -half) goal = duck.slope * (over + half) * (over + half) / (2 * duck.knee);      // codo: parábola entre las dos rectas
+	}
+	duck_db += (goal - duck_db) * (goal < duck_db ? duck.attack : duck.release);
+	if (fabsf(goal - duck_db) < 0.01f) duck_db = goal;       // sin esto no llegaría nunca
+	const float total = duck_db + duck.makeup;
+	duck_gain = total == 0 ? 1 : powf(10, total * 0.05f);
+}
+
 inline void mark(Voice& v, uint32_t block, float step)
 {
 	Mark& m = v.marks[block % AUDIO_MARKS];
@@ -211,7 +243,8 @@ void play(Voice& v, float* out, uint32_t block, bool audible)
 	mark(v, block, skip ? 0 : step);                         // sin esto, la posición volvería atrás en el bloque siguiente
 
 	const bool hush = stopping || want == VOICE_PAUSE;
-	float goal[2] = { hush ? 0 : v.gain[0], hush ? 0 : v.gain[1] };
+	const float level[2] = { hush ? 0 : v.gain[0], hush ? 0 : v.gain[1] }, lower = v.ducked ? duck_gain : 1;
+	const float goal[2] = { level[0] * lower, level[1] * lower };
 	bool ready = true;
 	if (audible)
 	{
@@ -230,7 +263,12 @@ void play(Voice& v, float* out, uint32_t block, bool audible)
 	else if (v.fresh) { v.now[0] = goal[0]; v.now[1] = goal[1]; }
 	if (!ready) mixer_stats.starved++;
 	v.fresh = false;
-	if (v.tap >= 0) tap_write((uint32_t)v.tap, voice_out, goal[0], goal[1]);
+	if (v.tap >= 0) tap_write((uint32_t)v.tap, voice_out, level[0], level[1]);     // el espectro de la fuente no lleva el atenuador
+	if (audible && !hush)
+	{
+		const float left = v.send[0], right = v.send[1];
+		if (left != 0 || right != 0) duck_energy += sent(left, right);
+	}
 	if (audible && (v.now[0] != 0 || v.now[1] != 0 || goal[0] != 0 || goal[1] != 0)) add(out, v.now, goal);
 	else { v.now[0] = goal[0]; v.now[1] = goal[1]; }
 
@@ -249,10 +287,16 @@ void mixer_open()
 	make_filter();
 	memset((void*)clock_marks, 0xFF, sizeof(clock_marks));
 	clock_at = 0; master_now = master_goal = 0; master_paused = false;
+	duck_on = false; duck_energy = duck_db = 0; duck_gain = 1;
 	memset(&mixer_stats, 0, sizeof(mixer_stats));
 	memset(tap_ring, 0, sizeof(tap_ring));
 }
 void mixer_control(bool paused, bool listener) { atomic_put(&master_paused, paused); atomic_put(&listener_present, listener); }
+void mixer_duck(const Duck* d)
+{
+	if (d != NULL) duck = *d;
+	atomic_put(&duck_on, d != NULL);
+}
 
 void mixer_block(float* out, uint32_t block)
 {
@@ -274,6 +318,7 @@ void mixer_block(float* out, uint32_t block)
 	}
 	if (frozen) { for (uint32_t i = 0; i < count; i++) mark(voices[list[i]], block, 0); tap_write(TAPS, out, 1, 1); return; }
 	clock_at += AUDIO_BLOCK;
+	duck_step();
 	if (count > mixer_stats.most_voices) mixer_stats.most_voices = count;
 	// Si hay más voces que las reales, suenan las de menor número de prioridad y, a igualdad, las más nuevas. El resto avanza.
 	const uint32_t real = audio_config.real < 1 ? 1 : (uint32_t)audio_config.real;
@@ -324,7 +369,7 @@ uint32_t voice_start(const VoiceSetup* s)
 	v->clip = d; clip_retain(d);
 	v->start = s->start; v->delay = s->delay; v->lap = s->loop ? d->loop_frames : d->frames;
 	if (v->start >= v->lap) v->lap = d->frames;
-	v->gain[0] = s->gain[0]; v->gain[1] = s->gain[1]; v->step = s->step; v->loop = s->loop; v->priority = s->priority; v->tap = s->tap;
+	v->gain[0] = s->gain[0]; v->gain[1] = s->gain[1]; v->send[0] = s->send[0]; v->send[1] = s->send[1]; v->ducked = s->ducked; v->step = s->step; v->loop = s->loop; v->priority = s->priority; v->tap = s->tap;
 	if (d->kind != CLIP_WHOLE) v->stream = stream_new(d, v->start < d->pcm_frames ? d->pcm_frames : v->start, v->lap);
 	v->want = s->paused ? VOICE_PAUSE : VOICE_RUN;
 	atomic_put(&v->state, (int32_t)VOICE_START);

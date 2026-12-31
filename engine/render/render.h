@@ -6,8 +6,8 @@
 #include "muse_ui.h"
 #include "muse_icalls.gen.h"
 
-// Clases que no salen en los datos y C# puede crear.
-enum { CLASS_RenderTexture = 84, CLASS_TrailRenderer = 96, CLASS_Texture3D = 117, CLASS_LineRenderer = 120, CLASS_Texture2DArray = 187, CLASS_CubemapArray = 188, CLASS_ReflectionProbe = 215, CLASS_SpriteAtlas = 687078895 };
+// Clases que no salen en los datos de todos los juegos: su número va aquí para no depender de los encabezados generados.
+enum { CLASS_RenderTexture = 84, CLASS_Avatar = 90, CLASS_TrailRenderer = 96, CLASS_Texture3D = 117, CLASS_LineRenderer = 120, CLASS_SkinnedMeshRenderer = 137, CLASS_SortingGroup = 210, CLASS_Texture2DArray = 187, CLASS_CubemapArray = 188, CLASS_ReflectionProbe = 215, CLASS_SpriteAtlas = 687078895 };
 
 Il2CppClass* core_class(const char* space, const char* name);            // de UnityEngine.CoreModule
 template<class T> inline Il2CppArray* new_array(Il2CppClass* element, uint32_t count, const T* from)
@@ -136,6 +136,11 @@ void mesh_set_channel(MuseMesh* mesh, int channel, int format, int dimension, co
 void mesh_interleave(MuseMesh* mesh, const RVertexChannel* serial, uint32_t channels, const uint8_t* data, uint32_t size, uint32_t vertices);
 void mesh_flush(MuseMesh* mesh);
 void mesh_bounds(MuseMesh* mesh);
+// Huesos de una malla: cuatro pesos y cuatro índices por vértice y la matriz de reposo de cada hueso.
+struct MeshSkin { uint32_t bones, vertices; MuseMatrix4x4* bind; float* weights; uint16_t* joints; };
+const MeshSkin* mesh_skin(const MuseMesh* mesh);     // NULL si no tiene
+MuseMesh* mesh_private(const MuseMesh* from);        // copia que no es un objeto: la lleva quien la deforma
+void mesh_private_free(MuseMesh* mesh);
 
 struct SpriteData : MuseSprite { MuseVector4 transform; int32_t packing_mode, packing_rotation, mesh_type; };     // transform: posición a texel
 RMesh sprite_mesh(SpriteData* sprite);
@@ -149,6 +154,7 @@ struct RendererExtra
 	MuseArray<BlockData*> sub_blocks;
 	bool block_dirty;
 	uint8_t cast_shadows, receive_shadows, motion_vectors, light_probes, reflection_probes, layer;
+	uint32_t group, group_epoch;                     // SortingGroup que lo ordena y cuándo se buscó
 	MuseId probe_anchor;
 	MuseBounds local;                                // caja propia con la que se calculó la de mundo
 };
@@ -172,7 +178,39 @@ struct SpriteMaskData : RendererData
 };
 struct MeshRendererData : RendererData { RMesh sent_mesh; };
 struct MeshFilterData : MuseComponent { MuseId mesh; };
-struct LineData : RendererData { float start_width, end_width, time; MuseColor start_color, end_color; };
+struct SkinnedData : MeshRendererData
+{
+	MuseId source, root;                             // la malla de los datos y el hueso raíz
+	int32_t quality;
+	bool offscreen, motion;
+	MuseArray<MuseId> bones;
+	MuseArray<float> shapes;
+	MuseBounds box, now;                             // la caja de los datos, en el hueso raíz, y la de la malla ya deformada
+	MuseMesh* posed;
+	MuseId posed_of;
+	uint32_t posed_at;                               // suma de las versiones de los huesos con la que se deformó
+};
+RMesh skinned_mesh(SkinnedData* data);               // deforma si se movió algún hueso
+struct LinePoint { MuseVector3 at; float born; };
+struct LineData : RendererData                       // LineRenderer y TrailRenderer
+{
+	float width;                                     // widthMultiplier
+	MuseCurve curve;
+	MuseGradient gradient;
+	int32_t corners, caps, alignment, texture_mode;
+	float shadow_bias, time, spacing;                // spacing: distancia mínima entre dos puntos de una estela
+	bool lighting, autodestruct, emitting, world, loop, drawn;
+	MuseArray<LinePoint> points;                     // una estela los lleva del más viejo al más nuevo
+};
+void lines_draw();                                   // en MUSE_PHASE_CANVAS: gasta y dibuja las que están a la vista
+
+// ---- SortingGroup
+struct SortingGroupData : MuseBehaviour { int32_t layer, order; uint32_t handle, slot; bool sent; uint32_t parent; int32_t sent_layer, sent_order; MuseVector3 sent_at; };
+extern uint32_t sorting_epoch;                       // cambia cuando entra o sale un grupo: cada renderer busca el suyo otra vez
+uint32_t sorting_group_of(const MuseGameObject* object);                 // el manejador del más cercano hacia arriba; 0 si no hay
+void sorting_groups_sync();
+bool sorting_layer_known(int32_t id);
+bool sorting_layer_named(Il2CppString* name, int32_t* id);               // la cadena vacía es la predeterminada
 void renderers_sync();
 void renderers_visibility();                         // OnBecameVisible y OnBecameInvisible, después de dibujar
 void renderer_visible(MuseId renderer, bool visible);
@@ -211,6 +249,9 @@ void material_types();
 void mesh_types();
 void sprite_types();
 void renderer_types();
+void line_types();
+void skinned_types();
+void sorting_types();
 void camera_types();
 void type_add(MuseTypeInfo* type, int32_t base);     // busca la base por número y lo registra
 void drawing_open();                                 // abre el módulo de dibujo si nadie lo ha hecho

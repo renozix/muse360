@@ -1,0 +1,2434 @@
+{
+ "why": "Las bibliotecas que crean accesos a campos, propiedades y métodos con DynamicMethod usan reflexión: il2cpp no compila IL en marcha y cada intento lanzaba NotSupportedException. Los delegados los hace hooks/delegates.h.",
+ "include": [
+  "delegates.h"
+ ],
+ "changes": [
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisBindData_t_gshared",
+   "sha256": "a07c9dd3981cbd3d8fd82ec98c73c66c05ffb49d3746dcd1f3b493e205c3231c",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisPopUpAniParameter_t_gshared",
+   "sha256": "d8fc872d522dbbfa2ef10342c329190b06885890bdc8b2e8234639f5125983ea",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisButtonDisplay_t_gshared",
+   "sha256": "33457a4a78141747c208943aab800fb9e5c7075fdd8a312c73cac53287a7f4ce",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisGameDialogArgs_t_gshared",
+   "sha256": "c1eff38abc0a441adc71d426d927b668e9fb3451b7a864c6f1bb985605e39554",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisGridLayoutArgs_t_gshared",
+   "sha256": "5c0f9b5b0db4f9219eb2f3bdfe6ceadc03d0c4dc9825bb6c8fe29b1429aa0e8f",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisGraphicGradient_t_gshared",
+   "sha256": "6ee7b03fb6ce183f3e21cc2e68d56ff582ea59bf99a00c85ce377f461629ed93",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisColorGradientInfo_t_gshared",
+   "sha256": "e70b1e700eb5e123a5cfdf68b63069ec86782b2075edb8065448a4ab328147fa",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisImageGradientInfo_t_gshared",
+   "sha256": "2e948aae0757967bed3f0958b6efd4e340018bdf2edc6c4bc674206d9b038f4a",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisPosGradientInfo_t_gshared",
+   "sha256": "5d7e72294eb926b157ec1b7034ec3404ffa4833e361227fd05ebd6c6fea533e0",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisLanguageFontSize_t_gshared",
+   "sha256": "90837e50992b9950b66baf0dbc65d19832b8bca1ed265d23427a37964fc679b9",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisBattleSfxLock_t_gshared",
+   "sha256": "cd0cd8768e53ca4f6b2487af97144570a9c839c0f4d114e8353b1cb84b52079b",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisMusicConfigData_t_gshared",
+   "sha256": "267a6111fb9885a715dfba94ca7e37dde25e225bcaabb75ee52265ca7d5f9ea3",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisMusicData_t_gshared",
+   "sha256": "b489d86681353d874022f09590959f8d815fee09f2e574431e2490cb25749608",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisNoteConfigData_t_gshared",
+   "sha256": "e59fd768ddb0809227a03f1828d4f2d0fa42e52594d999ff2307124b3eace49a",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisLoginButton_t_gshared",
+   "sha256": "599c897193dfa5f81b0f9f703a6d32285c4479d2f4c578f740b751648a9474ed",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisPaymentButton_t_gshared",
+   "sha256": "b8aa5d642c689bd833b154e7bbf011af95012e62b629f2a790ceb87a520aa640",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisLoginInfo_t_gshared",
+   "sha256": "075018e7697cc504c91123a5cfe28bd82920525b053b2d0046f269f9b6a2e5ed",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisPaymentInfo_t_gshared",
+   "sha256": "038917ae72a45debdb693f49b6eda808c85f152256a6811fda05064510a17a15",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisKeyValuePair_2_t_gshared",
+   "sha256": "82c1ca104f7ebbc7b12e51be10752fb1930a2bcb64c5edbabdad943596b1f6ff",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisNullable_1_t_gshared",
+   "sha256": "f454c5273898aea7ebe92d9c027b1117fbb3d8a890c65061ca6de17d9645f4a5",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisRuntimeObject_gshared",
+   "sha256": "9e65531fd18c80f2de43c9f40e877a37e96337194a54cfa2ffa05603baec64f5",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisColor_t_gshared",
+   "sha256": "6c02cbcc9d774646ac50c1637860557cd20b6522cbe130ba4598572d41ad8d69",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisGradientAlphaKey_t_gshared",
+   "sha256": "f4e4eb67dbb49bb123a22744d292e146e119834d03ff56484023485ea861b05c",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisGradientColorKey_t_gshared",
+   "sha256": "47fe8ab1607a32980b1d2f3f2436ba46e3914a0ea250b7025913380a48434d34",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisKeyframe_t_gshared",
+   "sha256": "5e5d8737640c8af27389a306565405b9517b43ad0892ff8e62c3b3dd2af52fef",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisAsyncOperationHandle_1_t_gshared",
+   "sha256": "b9b3423305558898dccb7be67dfe0a6ca326664a4362ae56fc3bb85299e1692a",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisVector2_t_gshared",
+   "sha256": "86b88f3df023d745e9a4b4be78f7a4c26a4aa8262cba4036aa039c39d7ef8af4",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisVector2Int_t_gshared",
+   "sha256": "5ea207f04af39ff0a3bf12a6a94207285564fbe2fbb252bba9c05f6c304449c0",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisVector3_t_gshared",
+   "sha256": "31776ef95ef655957d9bd6e951a549ed2029539e104b02d02412b54abff0c657",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisVector4_t_gshared",
+   "sha256": "7b62ef5bd8e9336dbf2ee67753a41ae830ed76c426bf691516fc794e1bae7ea1",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 10490,
+     "put": [
+      ", L_23, muse_emit::method_call, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisBindData_t_TisStreamingContext_t_gshared",
+   "sha256": "3879acb8d74c21c74b3f3180c32434d3317516af156a86ad00c0ef8048cbae68",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisPopUpAniParameter_t_TisStreamingContext_t_gshared",
+   "sha256": "6f70843ea2697e13f379783c0f1a7587df67c9a6f0fdde0acd3e739532c5fb69",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisButtonDisplay_t_TisStreamingContext_t_gshared",
+   "sha256": "b93e9f0fb0da3e45a8a0dceb2bc6611295fea725440ae449ad6c1835647479b7",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisGameDialogArgs_t_TisStreamingContext_t_gshared",
+   "sha256": "b3af221c8a6c00ee4475ee411280ef627c0d9b5605d6b75c368123810cee504e",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisGridLayoutArgs_t_TisStreamingContext_t_gshared",
+   "sha256": "c1bfe7b100c0f1621a5df73274b1a2de5d08df91ec18a0171d170db91216395f",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisGraphicGradient_t_TisStreamingContext_t_gshared",
+   "sha256": "b0bd20ece8e39a907dd6a31ced065d770034f1fe8ae510ec0b591f8a7fc55126",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisColorGradientInfo_t_TisStreamingContext_t_gshared",
+   "sha256": "b04fcf99a6412a17d647a9aeab9c6307f20be5f0eb8296d332c6aac72fa00be6",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisImageGradientInfo_t_TisStreamingContext_t_gshared",
+   "sha256": "c381144f61b32b2bd23164fcdfcf661ef30857f3a5aeefa361900eee69d5e495",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisPosGradientInfo_t_TisStreamingContext_t_gshared",
+   "sha256": "72ecc29575b03920929ee086c39893df313e38d52dd00ae815a893129962350b",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisLanguageFontSize_t_TisStreamingContext_t_gshared",
+   "sha256": "f8be64b97735b102083988a728f47f089179657c1b3360b466050492926567b3",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisBattleSfxLock_t_TisStreamingContext_t_gshared",
+   "sha256": "57f4f166d9afb0dab3e61900946131a1c6659aba55a0aac37b293e815738d001",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisMusicConfigData_t_TisStreamingContext_t_gshared",
+   "sha256": "29ddc32c27e6080eed653f314170d41628b5b0ba8fb3d81baa4644990e3432fb",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisMusicData_t_TisStreamingContext_t_gshared",
+   "sha256": "6348c34d2219c6ce023d50ef8fbb419a457fa12392f98b465809ea51ca92b9e5",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisNoteConfigData_t_TisStreamingContext_t_gshared",
+   "sha256": "85035ce4321852f5bb8b3eb0e2134fb0d345f4d3252e669bbb3d47878a8050a3",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisLoginButton_t_TisStreamingContext_t_gshared",
+   "sha256": "28a8ce5a37ed72a484479a9abefb49136867f393f7412fc0e69f4a1581b4d51f",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisPaymentButton_t_TisStreamingContext_t_gshared",
+   "sha256": "1ee675679269165c77f30b1d7220c9a96678c6b3d7a0fd6dba779dee90ac59a9",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisLoginInfo_t_TisStreamingContext_t_gshared",
+   "sha256": "a20582eba29cceebc27d6cb75acfcf5f96845d31f8e44acafadedebdc37044d9",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisPaymentInfo_t_TisStreamingContext_t_gshared",
+   "sha256": "0c130067ef9d8a11c4b20a10696a4fea8e57f5b5290bffc40090cc45b37df376",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisKeyValuePair_2_t_TisStreamingContext_t_gshared",
+   "sha256": "0c202a8efdd07a5acbad8d1413dc4278225e25fb143a13fb1b8d4d5c26fd805d",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisNullable_1_t_TisStreamingContext_t_gshared",
+   "sha256": "ac787a907bf50748a169ca10fb006f05fa161d4d005ca3f560825cfadaaa3dcd",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisRuntimeObject_TisRuntimeObject_gshared",
+   "sha256": "17f52650594dcd12cc49dad5a09ce58f8bf18e9dc552b6a8774f0767f20562ea",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 90,
+     "put": [
+      ", L_23, muse_emit::method_call_with<"
+     ]
+    },
+    {
+     "line": 100,
+     "column": 102,
+     "cut": 12338,
+     "put": [
+      ">, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisRuntimeObject_TisStreamingContext_t_gshared",
+   "sha256": "c1c6e8881c7fb8fd7f5552db6842b6416e56dc096b2db2dfc3090b6b9f62dc80",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisColor_t_TisStreamingContext_t_gshared",
+   "sha256": "64995e7c5844d820f9b772a014e95e4aab90f8addd2423ff46f57d96a499af61",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisGradientAlphaKey_t_TisStreamingContext_t_gshared",
+   "sha256": "2611e4359fc958f5e2e8069737a21d23df9b19fc0913388e8f852b25c3f4f614",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisGradientColorKey_t_TisStreamingContext_t_gshared",
+   "sha256": "c51ab356cc5d5521e4a35849c3f03c530cf641e89bbb9f19b7867fc9dfcf328d",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisKeyframe_t_TisStreamingContext_t_gshared",
+   "sha256": "c096fd1c182358f09923c39b8b5920f9be8a390aaa46f8bc9a074d983ffb8a94",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisAsyncOperationHandle_1_t_TisStreamingContext_t_gshared",
+   "sha256": "39597fc6b81c7d973bd9c0a8c27859fa5bac043ca94e821e705c1d01f7a0d3f8",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisVector2_t_TisStreamingContext_t_gshared",
+   "sha256": "ff2cdbf7f00ef0d70508f03565b49322963c2e1567e7e9a3b76a20c778512167",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisVector2Int_t_TisStreamingContext_t_gshared",
+   "sha256": "838b77c57bfa1fdb7aef836ec7c0f9c1e4b6678aac2e04ed357e719c9387bead",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisVector3_t_TisStreamingContext_t_gshared",
+   "sha256": "cc4e7fda124e07414bfdbcedf448f6cd8355adbd90cf53fa2920ac5193ab4bf2",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceRefMethodCaller_TisVector4_t_TisStreamingContext_t_gshared",
+   "sha256": "b691fc92dc02c0a0833d622867e741493f5699fdd706d8a29050bb6265c13ed4",
+   "edits": [
+    {
+     "line": 91,
+     "column": 2,
+     "cut": 347,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 150,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 99,
+     "column": 216,
+     "cut": 12443,
+     "put": [
+      ", L_23, muse_emit::method_call_with<@{StreamingContext_t}>, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceFieldGetter_TisRuntimeObject_TisIntPtr_t_gshared",
+   "sha256": "518284878f31053eb6e340ee1386a326c335df23e51826b454f7921e61dfafd1",
+   "edits": [
+    {
+     "line": 65,
+     "column": 2,
+     "cut": 334,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 73,
+     "column": 126,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 73,
+     "column": 192,
+     "cut": 10323,
+     "put": [
+      ", L_15, muse_emit::field_get_pointer, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceFieldGetter_TisRuntimeObject_TisRuntimeObject_gshared",
+   "sha256": "75a869555b528ec353dff08ce189adef8a42ca74853b51d784335b284b6644ab",
+   "edits": [
+    {
+     "line": 65,
+     "column": 2,
+     "cut": 334,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 73,
+     "column": 126,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 73,
+     "column": 192,
+     "cut": 10323,
+     "put": [
+      ", L_15, muse_emit::field_get, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceFieldGetter_TisRuntimeObject_TisIntPtr_t_gshared",
+   "sha256": "0d1441bd5902d51f0e0420195bc57af93274dea4332e1e4a8035df86e57e313a",
+   "edits": [
+    {
+     "line": 65,
+     "column": 2,
+     "cut": 334,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 73,
+     "column": 126,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 73,
+     "column": 192,
+     "cut": 10323,
+     "put": [
+      ", L_15, muse_emit::field_get_pointer, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceFieldGetter_TisRuntimeObject_TisRuntimeObject_gshared",
+   "sha256": "04d1b9c83b75aa215c686f6d376e5910984477dae676a1565a4311cf4bbd1cb3",
+   "edits": [
+    {
+     "line": 65,
+     "column": 2,
+     "cut": 334,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 73,
+     "column": 126,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 73,
+     "column": 192,
+     "cut": 10323,
+     "put": [
+      ", L_15, muse_emit::field_get, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstancePropertyGetter_TisRuntimeObject_TisRuntimeObject_gshared",
+   "sha256": "3d16b3d880907f37b24709fa15daf13584bca70c397f219cbfa31bd5ae461875",
+   "edits": [
+    {
+     "line": 103,
+     "column": 2,
+     "cut": 335,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 111,
+     "column": 126,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 111,
+     "column": 192,
+     "cut": 10079,
+     "put": [
+      ", L_23, muse_emit::property_get, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstanceFieldSetter_TisRuntimeObject_TisRuntimeObject_gshared",
+   "sha256": "4acaf119d5ed8524edb8a773aef2056ba5b5e0932273bd20f4b627f436c0fa7c",
+   "edits": [
+    {
+     "line": 65,
+     "column": 2,
+     "cut": 335,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 73,
+     "column": 126,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 73,
+     "column": 192,
+     "cut": 11958,
+     "put": [
+      ", L_15, muse_emit::field_set, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateInstancePropertySetter_TisRuntimeObject_TisRuntimeObject_gshared",
+   "sha256": "3d37bd512910d0cee8cd1a7ca27e384a63085e9eb1fbc9825e635e044373c664",
+   "edits": [
+    {
+     "line": 103,
+     "column": 2,
+     "cut": 335,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 111,
+     "column": 126,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 111,
+     "column": 192,
+     "cut": 11710,
+     "put": [
+      ", L_23, muse_emit::property_set, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateWeakInstanceFieldGetter_TisRuntimeObject_gshared",
+   "sha256": "7651ac8491519691e81175996860e779ea905ca9c2b94952eb9c09e5a6f0990d",
+   "edits": [
+    {
+     "line": 79,
+     "column": 2,
+     "cut": 338,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 87,
+     "column": 134,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 87,
+     "column": 200,
+     "cut": 12267,
+     "put": [
+      ", L_17, muse_emit::field_get, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateWeakInstanceFieldSetter_TisRuntimeObject_gshared",
+   "sha256": "8e8090ad1670cf3e1e8791e453f7132db6743120dd9f1befc8b42eeba9f61dd9",
+   "edits": [
+    {
+     "line": 80,
+     "column": 2,
+     "cut": 339,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 88,
+     "column": 134,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 88,
+     "column": 200,
+     "cut": 19412,
+     "put": [
+      ", L_17, muse_emit::field_set, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateWeakInstanceFieldGetter",
+   "sha256": "b45f79d670bf08dd0a22905556e87ed28a595c6c6b02faf2bc6bd4e49b148d9e",
+   "edits": [
+    {
+     "line": 79,
+     "column": 2,
+     "cut": 319,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 87,
+     "column": 130,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 87,
+     "column": 233,
+     "cut": 12482,
+     "put": [
+      ", L_17, muse_emit::field_get, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateWeakInstanceFieldSetter",
+   "sha256": "4c61a833c1ea1abfe97fdd1507a2496c3abd0e5fd175ae74ad293729cb955981",
+   "edits": [
+    {
+     "line": 80,
+     "column": 2,
+     "cut": 319,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 88,
+     "column": 130,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 88,
+     "column": 233,
+     "cut": 20169,
+     "put": [
+      ", L_17, muse_emit::field_set, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateWeakInstancePropertyGetter",
+   "sha256": "c1459bf24a3bf666b804a92ab9d2cc4259b7149f3e20c40b3d7866636930a91b",
+   "edits": [
+    {
+     "line": 117,
+     "column": 2,
+     "cut": 319,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 125,
+     "column": 130,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 125,
+     "column": 233,
+     "cut": 14874,
+     "put": [
+      ", L_25, muse_emit::property_get, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateWeakInstancePropertySetter",
+   "sha256": "f7cc41a687d7db44894e9bc1c75f3b69f24a72fc13c48cc6444185976fa12c58",
+   "edits": [
+    {
+     "line": 104,
+     "column": 2,
+     "cut": 319,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 112,
+     "column": 130,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 112,
+     "column": 233,
+     "cut": 22494,
+     "put": [
+      ", L_23, muse_emit::property_set, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateWeakInstanceFieldGetter",
+   "sha256": "30b9de65ec3e8302df11804db8699699a7550ae440080cf4e8b58dc90e8a494b",
+   "edits": [
+    {
+     "line": 79,
+     "column": 2,
+     "cut": 319,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 87,
+     "column": 130,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 87,
+     "column": 233,
+     "cut": 12482,
+     "put": [
+      ", L_17, muse_emit::field_get, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateWeakInstanceFieldSetter",
+   "sha256": "ea2ceef6d33f1f34460cec146564ef698826e55bc2de3eebae34a8bfdff852c9",
+   "edits": [
+    {
+     "line": 80,
+     "column": 2,
+     "cut": 319,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 88,
+     "column": 130,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 88,
+     "column": 233,
+     "cut": 20169,
+     "put": [
+      ", L_17, muse_emit::field_set, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateWeakInstancePropertyGetter",
+   "sha256": "32ddbcae24328101d98f32ca90a3b427b5ed77f2da62f8fbfcc6160e9a0adc8f",
+   "edits": [
+    {
+     "line": 117,
+     "column": 2,
+     "cut": 319,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 125,
+     "column": 130,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 125,
+     "column": 233,
+     "cut": 14874,
+     "put": [
+      ", L_25, muse_emit::property_get, &described"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_CreateWeakInstancePropertySetter",
+   "sha256": "9b5865664a6437fa374596a10cc3688c1f69fc6b29bc0c2198356d21a8f5d4e3",
+   "edits": [
+    {
+     "line": 104,
+     "column": 2,
+     "cut": 319,
+     "put": [
+      "static MethodInfo described;",
+      "\t\treturn"
+     ]
+    },
+    {
+     "line": 112,
+     "column": 130,
+     "cut": 25,
+     "put": [
+      "muse_emit::closed"
+     ]
+    },
+    {
+     "line": 112,
+     "column": 233,
+     "cut": 22494,
+     "put": [
+      ", L_23, muse_emit::property_set, &described"
+     ]
+    }
+   ]
+  }
+ ]
+}

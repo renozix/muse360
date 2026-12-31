@@ -559,6 +559,15 @@ void muse_Material_GetColorImpl_Injected(Il2CppObject* self, int32_t name, MuseC
 float muse_Material_GetFloatImpl(Il2CppObject* self, int32_t name) { float v[4]; if (!get_vector(self_material(self), name, v)) missing("GetFloat", name); return v[0]; }
 void muse_Material_SetColorImpl_Injected(Il2CppObject* self, int32_t name, MuseColor* value) { MaterialData* m = self_material(self); SheetProperty* p = sheet_put(&m->sheet, name, SHEET_VECTOR); memcpy(&p->value, value, 16); material_push(m, p); }
 void muse_Material_SetFloatImpl(Il2CppObject* self, int32_t name, float value) { MaterialData* m = self_material(self); SheetProperty* p = sheet_put(&m->sheet, name, SHEET_FLOAT); p->value.x = value; material_push(m, p); }
+// Los vectores van directos al dibujo: la hoja guarda uno por nombre, así que una copia del material no se los lleva.
+void muse_Material_SetVectorArrayImpl(Il2CppObject* self, int32_t name, Il2CppArray* values, int32_t count)
+{
+	MaterialData* m = self_material(self);
+	if (values == NULL) muse_throw_null("values");
+	const int32_t n = (int32_t)il2cpp_array_length(values);
+	const RMaterial handle = muse_material_handle(m->id);
+	if (handle && count > 0) render_material_set_vectors(handle, name, muse_items<RVec4>(values), (uint32_t)(count < n ? count : n));
+}
 void muse_Material_SetMatrixImpl_Injected(Il2CppObject* self, int32_t name, MuseMatrix4x4* value) { MaterialData* m = self_material(self); SheetProperty* p = sheet_put(&m->sheet, name, SHEET_MATRIX); *p->matrix = *render_matrix(value); material_push(m, p); }
 Il2CppObject* muse_Material_GetTextureImpl(Il2CppObject* self, int32_t name)
 {

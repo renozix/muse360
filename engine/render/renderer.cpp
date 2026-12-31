@@ -1,4 +1,4 @@
-// Renderer, SpriteRenderer, SpriteMask, MeshFilter, MeshRenderer y las clases de línea y estela.
+// Renderer, SpriteRenderer, SpriteMask, MeshFilter y MeshRenderer.
 // Cada fotograma se recorren los activos y se manda al dibujo solo lo que cambió.
 #include "render.h"
 
@@ -12,9 +12,10 @@ MuseArray<Visibility> queue;
 
 bool own_class(const MuseRenderer* r)
 {
-	switch (r->type->class_id) { case MUSE_CLASS_MeshRenderer: case MUSE_CLASS_SpriteRenderer: case MUSE_CLASS_SpriteMask: case CLASS_LineRenderer: case CLASS_TrailRenderer: return true; }
+	switch (r->type->class_id) { case MUSE_CLASS_MeshRenderer: case MUSE_CLASS_SpriteRenderer: case MUSE_CLASS_SpriteMask: case CLASS_SkinnedMeshRenderer: case CLASS_LineRenderer: case CLASS_TrailRenderer: return true; }
 	return false;
 }
+bool line_class(const MuseRenderer* r) { return r->type->class_id == CLASS_LineRenderer || r->type->class_id == CLASS_TrailRenderer; }
 uint32_t foreign_at(MuseId id)
 {
 	uint32_t a = 0, b = foreign.count;
@@ -66,6 +67,7 @@ void bounds_local(const MuseRenderer* r, MuseBounds* o)
 			return;
 		}
 		case MUSE_CLASS_SpriteMask: if (const SpriteData* s = muse_ref<SpriteData>(((const SpriteMaskData*)r)->sprite)) *o = s->bounds; return;
+		case CLASS_SkinnedMeshRenderer: *o = ((const SkinnedData*)r)->now; return;
 		case MUSE_CLASS_MeshRenderer:
 		{
 			const MeshFilterData* f = filter_of(r);
@@ -78,7 +80,7 @@ bool renderer_bounds(MuseRenderer* r)                // devuelve si cambió
 {
 	RendererExtra* e = renderer_extra(r);
 	MuseTransform* t = r->game_object ? r->game_object->transform : NULL;
-	if (!own_class(r) || t == NULL) return false;
+	if (!own_class(r) || line_class(r) || t == NULL) return false;           // las líneas ponen la suya al trazarse
 	MuseBounds local;
 	bounds_local(r, &local);
 	const MuseMatrix4x4* world = muse_transform_world(t);
@@ -172,15 +174,30 @@ void renderer_sync(MuseRenderer* r)
 		const MuseMesh* m = f ? muse_ref<MuseMesh>(f->mesh) : NULL;
 		moved = m && memcmp(&m->bounds, &e->local, sizeof(m->bounds)) != 0;
 	}
+	else if (r->type->class_id == CLASS_SkinnedMeshRenderer)
+	{
+		SkinnedData* d = (SkinnedData*)r;
+		const MuseBounds before = d->now;
+		const RMesh mesh = skinned_mesh(d);
+		if (fresh || mesh != d->sent_mesh) render_mesh_renderer_set(r->handle, d->sent_mesh = mesh);
+		moved = memcmp(&before, &d->now, sizeof(before)) != 0;
+	}
 	MuseTransform* t = r->game_object->transform;
 	const bool transformed = fresh || r->version != t->version;
+	if (transformed || e->group_epoch != sorting_epoch)
+	{
+		// Cambiar de padre cambia la versión: es también cuando puede cambiar el grupo.
+		const uint32_t group = sorting_group_of(r->game_object);
+		if (group != e->group || fresh) render_renderer_group(r->handle, e->group = group);
+		e->group_epoch = sorting_epoch;
+	}
 	if (transformed)
 	{
 		render_renderer_transform(r->handle, render_matrix(muse_transform_world(t)));
 		r->version = t->version;
 	}
 	if (transformed || changed || moved)
-		if (renderer_bounds(r) || fresh || !own_class(r)) render_renderer_bounds(r->handle, (const RBounds*)&r->bounds);
+		if (renderer_bounds(r) || fresh || !own_class(r) || line_class(r)) render_renderer_bounds(r->handle, (const RBounds*)&r->bounds);
 	if (e->block_dirty)
 	{
 		send_blocks(r, e);
@@ -312,7 +329,7 @@ RRenderer muse_renderer_handle(MuseRenderer* r)
 {
 	if (r->handle) return r->handle;
 	drawing_open();
-	const int kind = r->type->class_id == MUSE_CLASS_SpriteRenderer ? RRENDERER_SPRITE : r->type->class_id == MUSE_CLASS_MeshRenderer ? RRENDERER_MESH : r->type->class_id == MUSE_CLASS_SpriteMask ? RRENDERER_SPRITE_MASK : RRENDERER_DYNAMIC;
+	const int kind = r->type->class_id == MUSE_CLASS_SpriteRenderer ? RRENDERER_SPRITE : r->type->class_id == MUSE_CLASS_MeshRenderer || r->type->class_id == CLASS_SkinnedMeshRenderer ? RRENDERER_MESH : r->type->class_id == MUSE_CLASS_SpriteMask ? RRENDERER_SPRITE_MASK : RRENDERER_DYNAMIC;
 	r->handle = render_renderer_create(kind, (const void*)(intptr_t)r->id);
 	if (r->handle) render_renderer_enable(r->handle, r->running); else muse_warn_once("renderer: el dibujo no lo pudo crear", r->type->name);
 	return r->handle;
@@ -400,36 +417,17 @@ static bool read_filter(MuseObject* o, MuseReader* r) { read_component(r); ((Mes
 static void clone_filter(MuseObject* to, const MuseObject* from, const MuseRemap* remap) { const MuseId m = ((const MeshFilterData*)from)->mesh; ((MeshFilterData*)to)->mesh = remap ? muse_remap(remap, m) : m; }
 static void visit_filter(MuseObject* o, MuseVisitor* v) { muse_visit(v, ((MeshFilterData*)o)->mesh); }
 
-// ---- Líneas y estelas. No hay ninguna en los datos y C# no llama a nada que les dé puntos: guardan sus valores y no dibujan.
-static void construct_line(MuseObject* o)
-{
-	LineData* d = (LineData*)o;
-	muse_renderer_construct(d);
-	d->start_width = d->end_width = 1;
-	d->time = 5;
-	d->start_color.r = d->start_color.g = d->start_color.b = d->start_color.a = 1;
-	d->end_color = d->start_color;
-}
-static void awake_line(MuseObject* o, int) { muse_warn_once("sin trazado propio", o->type->name); }
-static void clone_line(MuseObject* to, const MuseObject* from, const MuseRemap* remap)
-{
-	muse_renderer_clone((MuseRenderer*)to, (const MuseRenderer*)from, remap);
-	memcpy((char*)to + sizeof(RendererData), (const char*)from + sizeof(RendererData), sizeof(LineData) - sizeof(RendererData));
-}
-
 enum { COMPONENT = MUSE_TYPE_COMPONENT, RENDERER = MUSE_TYPE_COMPONENT | MUSE_TYPE_ENABLED };
 #define CORE "UnityEngine.CoreModule", "UnityEngine"
 static MuseTypeInfo type_renderer = { MUSE_CLASS_Renderer, "Renderer", NULL, sizeof(MuseRenderer), RENDERER | MUSE_TYPE_ABSTRACT, CORE, 0, construct_renderer, read_renderer, NULL, clone_renderer, activate_renderer, visit_renderer, destruct_renderer };
 static MuseTypeInfo type_sprite = { MUSE_CLASS_SpriteRenderer, "SpriteRenderer", NULL, sizeof(SpriteRendererData), RENDERER, CORE, 0xd11e0909e007f1ffull, construct_sprite, read_sprite, awake_sprite, clone_sprite, NULL, visit_sprite, NULL };
 static MuseTypeInfo type_mask = { MUSE_CLASS_SpriteMask, "SpriteMask", NULL, sizeof(SpriteMaskData), RENDERER, CORE, 0xd27b8941418b8b45ull, construct_mask, read_mask, NULL, clone_mask, NULL, visit_mask, NULL };
 static MuseTypeInfo type_mesh = { MUSE_CLASS_MeshRenderer, "MeshRenderer", NULL, sizeof(MeshRendererData), RENDERER, CORE, 0x0fa6d909bf3c9e3bull, NULL, read_mesh_renderer, NULL, NULL, NULL, NULL, NULL };
-static MuseTypeInfo type_line = { CLASS_LineRenderer, "LineRenderer", NULL, sizeof(LineData), RENDERER, CORE, 0, construct_line, NULL, awake_line, clone_line, NULL, NULL, NULL };
-static MuseTypeInfo type_trail = { CLASS_TrailRenderer, "TrailRenderer", NULL, sizeof(LineData), RENDERER, CORE, 0, construct_line, NULL, awake_line, clone_line, NULL, NULL, NULL };
 static MuseTypeInfo type_filter = { MUSE_CLASS_MeshFilter, "MeshFilter", NULL, sizeof(MeshFilterData), COMPONENT | MUSE_TYPE_SINGLE, CORE, 0xf5c91b489fe52a78ull, NULL, read_filter, NULL, clone_filter, NULL, visit_filter, NULL };
 void renderer_types()
 {
 	type_add(&type_renderer, MUSE_CLASS_Component);
-	MuseTypeInfo* all[] = { &type_sprite, &type_mask, &type_mesh, &type_line, &type_trail };
+	MuseTypeInfo* all[] = { &type_sprite, &type_mask, &type_mesh };
 	for (MuseTypeInfo* t : all) type_add(t, MUSE_CLASS_Renderer);
 	type_add(&type_filter, MUSE_CLASS_Component);
 }
@@ -494,6 +492,7 @@ void muse_Renderer_Internal_SetPropertyBlockMaterialIndex(Il2CppObject* self, Il
 	e->block_dirty = true;
 }
 void muse_Renderer_get_bounds_Injected(Il2CppObject* self, MuseBounds* ret) { MuseRenderer* r = muse_self<MuseRenderer>(self); if (renderer_bounds(r)) r->dirty = true; *ret = r->bounds; }
+bool muse_Renderer_get_isVisible(Il2CppObject* self) { return muse_self<MuseRenderer>(self)->visible; }
 bool muse_Renderer_get_enabled(Il2CppObject* self) { return muse_self<MuseRenderer>(self)->enabled; }
 void muse_Renderer_set_enabled(Il2CppObject* self, bool value)
 {
@@ -530,22 +529,18 @@ void muse_Renderer_set_sortingOrder(Il2CppObject* self, int32_t value)
 void muse_Renderer_set_sortingLayerID(Il2CppObject* self, int32_t value)
 {
 	MuseRenderer* r = muse_self<MuseRenderer>(self);
-	bool known = value == 0;
-	for (int32_t i = 0; i < muse_settings.sorting_layer_count; i++) known = known || muse_settings.sorting_layers[i].id == value;
-	if (!known) { muse_warn_once("Renderer.sortingLayerID: la capa no existe", NULL); return; }
+	if (!sorting_layer_known(value)) { muse_warn_once("Renderer.sortingLayerID: la capa no existe", NULL); return; }
 	if (r->sorting_layer != value) { r->sorting_layer = value; r->dirty = true; }
 }
 void muse_Renderer_set_sortingLayerName(Il2CppObject* self, Il2CppString* value)
 {
-	char name[128];
-	muse_string_utf8(value, name, sizeof(name));
-	int32_t id = 0;
-	bool known = name[0] == 0;
-	for (int32_t i = 0; i < muse_settings.sorting_layer_count && !known; i++) if (muse_settings.sorting_layers[i].name && strcmp(muse_settings.sorting_layers[i].name, name) == 0) { id = muse_settings.sorting_layers[i].id; known = true; }
-	if (known) muse_Renderer_set_sortingLayerID(self, id); else muse_warn_once("Renderer.sortingLayerName: la capa no existe", NULL);
+	int32_t id;
+	if (sorting_layer_named(value, &id)) muse_Renderer_set_sortingLayerID(self, id); else muse_warn_once("Renderer.sortingLayerName: la capa no existe", NULL);
 }
 
 void muse_SpriteRenderer_get_color_Injected(Il2CppObject* self, MuseColor* ret) { *ret = muse_self<SpriteRendererData>(self)->color; }
+void muse_SpriteRenderer_get_size_Injected(Il2CppObject* self, MuseVector2* ret) { *ret = muse_self<SpriteRendererData>(self)->size; }
+void muse_SpriteRenderer_set_size_Injected(Il2CppObject* self, MuseVector2* value) { SpriteRendererData* d = muse_self<SpriteRendererData>(self); if (memcmp(&d->size, value, 8) != 0) { d->size = *value; d->dirty = true; } }
 void muse_SpriteRenderer_set_color_Injected(Il2CppObject* self, MuseColor* value) { SpriteRendererData* d = muse_self<SpriteRendererData>(self); if (memcmp(&d->color, value, 16) != 0) { d->color = *value; d->dirty = true; } }
 Il2CppObject* muse_SpriteRenderer_get_sprite(Il2CppObject* self) { return muse_managed_id(muse_self<SpriteRendererData>(self)->sprite); }
 void muse_SpriteRenderer_set_sprite(Il2CppObject* self, Il2CppObject* value) { SpriteRendererData* d = muse_self<SpriteRendererData>(self); const MuseId id = muse_id(muse_argument<MuseSprite>(value)); if (d->sprite != id) { d->sprite = id; d->dirty = true; } }
@@ -553,13 +548,4 @@ void muse_SpriteRenderer_set_sprite(Il2CppObject* self, Il2CppObject* value) { S
 Il2CppObject* muse_MeshFilter_get_sharedMesh(Il2CppObject* self) { return muse_managed_id(muse_self<MeshFilterData>(self)->mesh); }
 void muse_MeshFilter_set_sharedMesh(Il2CppObject* self, Il2CppObject* value) { muse_self<MeshFilterData>(self)->mesh = muse_id(muse_argument<MuseMesh>(value)); }
 void muse_MeshFilter_set_mesh(Il2CppObject* self, Il2CppObject* value) { muse_MeshFilter_set_sharedMesh(self, value); }
-
-void muse_LineRenderer_set_startColor_Injected(Il2CppObject* self, MuseColor* value) { muse_self<LineData>(self)->start_color = *value; }
-void muse_LineRenderer_set_endColor_Injected(Il2CppObject* self, MuseColor* value) { muse_self<LineData>(self)->end_color = *value; }
-float muse_TrailRenderer_get_startWidth(Il2CppObject* self) { return muse_self<LineData>(self)->start_width; }
-float muse_TrailRenderer_get_endWidth(Il2CppObject* self) { return muse_self<LineData>(self)->end_width; }
-float muse_TrailRenderer_get_time(Il2CppObject* self) { return muse_self<LineData>(self)->time; }
-void muse_TrailRenderer_set_startWidth(Il2CppObject* self, float value) { muse_self<LineData>(self)->start_width = value; }
-void muse_TrailRenderer_set_endWidth(Il2CppObject* self, float value) { muse_self<LineData>(self)->end_width = value; }
-void muse_TrailRenderer_set_time(Il2CppObject* self, float value) { muse_self<LineData>(self)->time = value; }
 }

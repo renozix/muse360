@@ -306,6 +306,7 @@ void render_mesh_renderer_set(RRenderer renderer, RMesh mesh);
 struct RDynamicVertex { float position[3]; RColor32 color; RVec4 uv; };
 RDynamicVertex* render_dynamic_begin(RRenderer renderer, uint32_t max_vertices, uint32_t max_indices, uint16_t** indices);
 void render_dynamic_end(RRenderer renderer, uint32_t vertices, uint32_t indices);
+void render_dynamic_mask(RRenderer renderer, int interaction);     // RMaskInteraction; se conserva de un fotograma a otro
 
 // ---- Canvas y CanvasRenderer -----------------------------------------------------------------------------------
 
@@ -368,7 +369,9 @@ void render_commands_scissor(RCommands commands, int enabled, const RRect* pixel
 void render_commands_view_projection(RCommands commands, const RMatrix* view, const RMatrix* projection);
 void render_commands_draw_mesh(RCommands commands, RMesh mesh, const RMatrix* matrix, RMaterial material, int submesh, int pass, RBlock block);
 void render_commands_draw_renderer(RCommands commands, RRenderer renderer, RMaterial material, int submesh, int pass);
-void render_commands_blit(RCommands commands, RTexture source, RTexture target, RMaterial material, int pass);
+// scale_offset: la uv se multiplica por xy y se le suma zw; NULL la deja igual. Con la pantalla de origen, la copia queda con la fila de arriba en v = 0,
+// como en Direct3D: quien graba la orden ya le da la vuelta por su cuenta. render_blit, en cambio, la entrega derecha.
+void render_commands_blit(RCommands commands, RTexture source, RTexture target, RMaterial material, int pass, const RVec4* scale_offset);
 void render_commands_global_vector(RCommands commands, RNameId name, const RVec4* value);
 void render_commands_global_texture(RCommands commands, RNameId name, RTexture texture);
 void render_commands_execute(RCommands commands);   // Graphics.ExecuteCommandBuffer
@@ -398,11 +401,15 @@ int render_capture(const char* path);               // último fotograma a un ar
 
 // Orden de la lista de una cámara. Cola hasta 2500: opacos, antes que los transparentes. Dentro de cada mitad manda la
 // capa de ordenación, luego el orden en la capa, luego la cola y luego la distancia: de cerca a lejos en los opacos y
-// de lejos a cerca en los transparentes. A igualdad, material y orden de llegada, para que no parpadee.
+// de lejos a cerca en los transparentes. A igualdad, primero los sprites con el sombreador de serie, y después material y
+// orden de llegada, para que no parpadee.
+// El número de material es el hueco que le tocó en una tabla que reutiliza los libres: vale para agrupar, no para decidir
+// qué tapa a qué. Un fondo de un solo color y un esqueleto en el mismo plano, capa y orden salían bien o mal según el hueco.
 struct RSortKey {
     uint32_t major;     // bit 31: transparente; bits 30..16: capa de ordenación + 0x4000; bits 15..0: orden + 0x8000
     uint32_t minor;     // bits 31..16: cola; bits 15..0: reservado al orden dentro de un SortingGroup
     uint32_t distance;  // bits del float, ya vueltos crecientes y, en los transparentes, invertidos
+    uint32_t plain;     // 0: sprite con el sombreador de serie, o un lienzo; 1: lo demás. Solo decide a igual distancia
     uint32_t tie;       // bits 31..20: material; bits 19..0: orden de llegada
 };
 
@@ -419,6 +426,7 @@ static inline RSortKey render_sort_key(int queue, int layer_value, int order_in_
     key.major = (transparent << 31) | ((uint32_t)((layer_value + 0x4000) & 0x7FFF) << 16) | (uint32_t)((order_in_layer + 0x8000) & 0xFFFF);
     key.minor = ((uint32_t)(queue & 0xFFFF) << 16) | (uint32_t)((group_order + 0x8000) & 0xFFFF);
     key.distance = transparent ? ~near_first : near_first;
+    key.plain = material ? 1u : 0u;
     key.tie = ((material & 0xFFFu) << 20) | (arrival & 0xFFFFFu);
     return key;
 }
@@ -427,6 +435,7 @@ static inline int render_sort_less(const RSortKey& a, const RSortKey& b) {
     if (a.major != b.major) return a.major < b.major;
     if (a.minor != b.minor) return a.minor < b.minor;
     if (a.distance != b.distance) return a.distance < b.distance;
+    if (a.plain != b.plain) return a.plain < b.plain;
     return a.tie < b.tie;
 }
 

@@ -127,7 +127,9 @@ void do_phase(int phase)
 void run_phase(int phase)
 {
 	const int64_t from = muse_time_us();
+	player_loop_before(phase);
 	do_phase(phase);
+	player_loop_after(phase);
 	phase_us[phase] += muse_time_us() - from;
 }
 

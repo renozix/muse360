@@ -16,7 +16,8 @@ enum CurveIndex
 {
 	C_DELAY, C_LIFETIME, C_SPEED, C_SIZE, C_ROTATION = C_SIZE + 3, C_GRAVITY = C_ROTATION + 3, C_RATE, C_RATE_DISTANCE,
 	C_SIZE_LIFE, C_SPIN = C_SIZE_LIFE + 3, C_FRAME = C_SPIN + 3, C_FRAME_START, C_VELOCITY, C_FORCE = C_VELOCITY + 3,
-	C_LIMIT = C_FORCE + 3, C_NOISE, C_NOISE_SCROLL = C_NOISE + 3, C_SIZE_SPEED, C_SPIN_SPEED = C_SIZE_SPEED + 3, C_DAMPEN, C_BOUNCE, C_LOSS, CURVES
+	C_LIMIT = C_FORCE + 3, C_NOISE, C_NOISE_SCROLL = C_NOISE + 3, C_SIZE_SPEED, C_SPIN_SPEED = C_SIZE_SPEED + 3, C_DAMPEN, C_BOUNCE, C_LOSS,
+	C_DRAG, C_SPIN_SPEED_XY, CURVES = C_SPIN_SPEED_XY + 2
 };
 enum TintIndex { T_START, T_LIFE, T_SPEED, TINTS };
 enum ModuleBit
@@ -26,7 +27,7 @@ enum ModuleBit
 };
 enum Space { SPACE_LOCAL, SPACE_WORLD, SPACE_CUSTOM };
 enum Scaling { SCALE_HIERARCHY, SCALE_LOCAL, SCALE_SHAPE };
-enum ShapeType { SHAPE_CONE = 4, SHAPE_BOX = 5, SHAPE_CIRCLE = 10, SHAPE_EDGE = 12 };
+enum ShapeType { SHAPE_SPHERE = 0, SHAPE_HEMISPHERE = 2, SHAPE_CONE = 4, SHAPE_BOX = 5, SHAPE_CIRCLE = 10, SHAPE_EDGE = 12, SHAPE_DONUT = 17, SHAPE_RECTANGLE = 18 };
 enum SubEmitterType { SUB_BIRTH, SUB_COLLISION, SUB_DEATH };
 enum { BURSTS = 8, SUBS = 8 };                       // en los datos hay como mucho 3 y 4
 
@@ -56,9 +57,12 @@ struct ParticleData : MuseComponent
 	Curve curves[CURVES];
 	Tint tints[TINTS];
 	int32_t shape;
-	float angle, radius, radius_thickness, arc;
+	float angle, radius, radius_thickness, donut_radius, arc;
+	float arc_step;                                  // fracción del arco entre dos sitios posibles; 0: cualquiera
+	bool arc_even;                                   // las de una ráfaga se reparten por igual en el arco
+	float random_direction, sphere_direction, random_position;
 	MuseVector3 shape_position, shape_rotation, shape_scale;
-	bool align_to_direction, size_axes, spin_axes, noise_axes, size_speed_axes, velocity_world, force_world, force_random, noise_damping;
+	bool align_to_direction, size_axes, spin_axes, noise_axes, size_speed_axes, spin_speed_axes, velocity_world, force_world, force_random, noise_damping, noise_still, drag_by_size, drag_by_speed;
 	uint32_t burst_count, sub_count;
 	Burst bursts[BURSTS];
 	SubEmitter subs[SUBS];
@@ -82,6 +86,8 @@ struct ParticleRendererData : MuseRenderer
 	int32_t mode, sort, alignment;
 	float least_size, most_size, velocity_scale, length_scale, fudge;
 	MuseVector3 pivot;
+	float flip_u, flip_v;                            // fracción de las partículas con la textura del revés en cada eje
+	int32_t mask;                                    // RMaskInteraction
 	MuseId mesh;
 	// Copia en floats de la malla (posición, uv), hecha la primera vez que se dibuja.
 	MuseId cached;

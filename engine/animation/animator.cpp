@@ -23,7 +23,8 @@ struct Track
 	float elapsed, duration;                         // segundos de la transición
 	float weight;
 	int32_t asked_state;
-	float asked_time;                                // Play: se atiende en el siguiente paso
+	float asked_time;                                // Play y CrossFade: se atienden en el siguiente paso
+	float asked_fade; bool asked_fixed;              // CrossFade: duración, en segundos o en vueltas del estado que sale
 	MuseArray<float> frozen;                         // pose en la que se interrumpió una transición
 	MuseArray<uint8_t> frozen_mask;
 };
@@ -86,6 +87,15 @@ struct Step
 	const ClipData* clip(const State& s) const { return s.motion >= 0 && (uint32_t)s.motion < layout->uses.count ? muse_ref<ClipData>(layout->uses[s.motion].clip) : NULL; }
 	// Un estado sin clip, o con uno de duración nula, dura un segundo.
 	float length(const State& s) const { const ClipData* c = clip(s); return c != NULL && c->length > 0 ? c->length : 1; }
+
+	float multiplier(const State& s) const
+	{
+		if (s.speed_parameter == 0) return 1;
+		for (uint32_t p = 0; p < controller->parameters.count; p++) if (controller->parameters[p].id == s.speed_parameter) return graph->parameters[p].f;
+		return 1;
+	}
+	// La velocidad con la que corre ahora. Un parámetro negativo la invierte, igual que una velocidad negativa del estado.
+	float speed(const State& s) const { return s.speed * multiplier(s); }
 
 	bool holds(const Machine& m, uint32_t first, uint32_t count, float time) const
 	{
@@ -162,8 +172,8 @@ struct Step
 		v.m_Name = (int32_t)s.name; v.m_Path = (int32_t)s.path; v.m_FullPath = (int32_t)s.full; v.m_Tag = (int32_t)s.tag;
 		v.m_NormalizedTime = p.time;
 		v.m_Speed = s.speed;
-		v.m_SpeedMultiplier = 1;
-		v.m_Length = s.speed != 0 ? length(s) / fabsf(s.speed) : INFINITY;
+		v.m_SpeedMultiplier = multiplier(s);
+		v.m_Length = speed(s) != 0 ? length(s) / fabsf(speed(s)) : INFINITY;
 		v.m_Loop = c != NULL && c->loop;
 		return v;
 	}
@@ -189,10 +199,10 @@ struct Step
 		for (int turn = first; turn <= last; turn++)
 			for (uint32_t i = 0; i < c->events.count; i++)
 			{
-				const uint32_t k = s.speed < 0 ? c->events.count - 1 - i : i;
+				const uint32_t k = speed(s) < 0 ? c->events.count - 1 - i : i;
 				float at = c->events[k].time / size;
 				at = at > 1 || c->length <= 0 ? (c->length <= 0 ? 0 : 1) : at;
-				if (s.speed < 0) at = 1 - at;
+				if (speed(s) < 0) at = 1 - at;
 				at += turn;
 				if (at > p.time || (fresh ? at < p.previous : at <= p.previous)) continue;
 				const Fired f = { c->id, k };
@@ -203,7 +213,7 @@ struct Step
 	{
 		const State& s = m.states[p.state];
 		p.previous = p.time;
-		p.time += seconds * fabsf(s.speed) / length(s);
+		p.time += seconds * fabsf(speed(s)) / length(s);
 	}
 
 	void enter(uint32_t layer, int32_t state, float time)
@@ -216,6 +226,21 @@ struct Step
 		tell(CALL_ENTER, layer, t.now);
 		if (old.state >= 0) tell(CALL_EXIT, layer, old);
 		if (half.state >= 0) tell(CALL_EXIT, layer, half);
+	}
+
+	// CrossFade: una transición que no está en el controlador. Si había otra en marcha, sale del estado de partida de aquella.
+	void cross(uint32_t layer)
+	{
+		Track& t = graph->tracks[layer];
+		const Machine& m = machine(layer);
+		if (t.next.state >= 0) tell(CALL_EXIT, layer, t.next);
+		t.transition = -1;
+		t.from_any = false;
+		t.elapsed = 0;
+		t.duration = t.asked_fixed ? t.asked_fade : t.asked_fade * length(m.states[t.now.state]);
+		const Playing p = { t.asked_state, t.asked_time, t.asked_time, true };
+		t.next = p;
+		tell(CALL_ENTER, layer, t.next);
 	}
 
 	// La primera transición de la lista que toca. late: segundos del paso que ya son del estado siguiente.
@@ -234,7 +259,7 @@ struct Step
 				if (t.exit <= 1) { cross = floorf(p.time - t.exit) + t.exit; if (cross <= p.previous) continue; }
 				else { cross = t.exit; if (p.time < cross) continue; if (cross < p.previous) cross = p.previous; }
 				const State& s = m.states[p.state];
-				if (s.speed != 0) *late = (p.time - cross) * length(s) / fabsf(s.speed);
+				if (speed(s) != 0) *late = (p.time - cross) * length(s) / fabsf(speed(s));
 			}
 			if (holds(m, t.first_condition, t.condition_count, 0)) return (int32_t)i;
 		}
@@ -275,6 +300,7 @@ struct Step
 	bool interrupt(uint32_t layer)
 	{
 		Track& t = graph->tracks[layer];
+		if (t.transition < 0) return false;
 		const Machine& m = machine(layer);
 		const Transition& x = m.transitions[t.transition];
 		if (x.interruption == 0) return false;
@@ -322,6 +348,7 @@ struct Step
 		{
 			t.asked = false;
 			t.frozen.clear(); t.frozen_mask.clear();
+			if (t.asked_fade > 0 && t.now.state >= 0) { cross(layer); fire(m.states[t.next.state], t.next); return; }
 			enter(layer, t.asked_state, t.asked_time);
 			fire(m.states[t.now.state], t.now);
 			return;
@@ -344,7 +371,7 @@ struct Step
 			{
 				// Lo que sobra del paso ya no es de este estado.
 				const State& s = m.states[was];
-				if (m.transitions[found].duration <= 0) t.now.time -= late * fabsf(s.speed) / length(s);
+				if (m.transitions[found].duration <= 0) t.now.time -= late * fabsf(speed(s)) / length(s);
 				begin(layer, found, any, late);
 			}
 		}
@@ -361,7 +388,7 @@ struct Step
 		const ClipData* c = clip(s);
 		if (c == NULL) return;
 		float time = c->loop ? p.time - floorf(p.time) : p.time < 0 ? 0 : p.time > 1 ? 1 : p.time;
-		if (s.speed < 0) time = 1 - time;
+		if (speed(s) < 0) time = 1 - time;
 		layout_sample(layout, (uint32_t)s.motion, time * c->length, pose, mask);
 	}
 	// La pose de una capa sobre lo que hay debajo. mask dice qué propiedades anima.
@@ -673,7 +700,7 @@ void muse_Animator_Rebind(Il2CppObject* self, bool writeDefaultValues)
 	if (a == NULL) return;
 	if (muse_behaviour_active(a)) graph_new(a); else graph_free(a);
 }
-void muse_Animator_Play(Il2CppObject* self, int32_t stateNameHash, int32_t layer, float normalizedTime)
+static void ask(Il2CppObject* self, int32_t stateNameHash, int32_t layer, float normalizedTime, float fade, bool fixed)
 {
 	Step s;
 	if (!step_of(self_animator(self), &s)) { MuseAnimator* a = self_animator(self); muse_warn_once("Animator.Play sin controlador en marcha", a->game_object != NULL ? a->game_object->name : NULL); return; }
@@ -688,13 +715,25 @@ void muse_Animator_Play(Il2CppObject* self, int32_t stateNameHash, int32_t layer
 		if (found < 0) continue;
 		const bool timed = isfinite(normalizedTime);
 		// Sin instante, el estado que ya suena sigue como va.
-		if (!timed && !t.asked && t.now.state == found && t.next.state < 0) return;
+		if (!timed && fade <= 0 && !t.asked && t.now.state == found && t.next.state < 0) return;
 		t.asked = true;
 		t.asked_state = found;
 		t.asked_time = timed ? normalizedTime : 0;
+		t.asked_fade = fade; t.asked_fixed = fixed;
 		return;
 	}
 	muse_warn_once("Animator.Play de un estado que no existe", NULL);
+}
+void muse_Animator_Play(Il2CppObject* self, int32_t stateNameHash, int32_t layer, float normalizedTime) { ask(self, stateNameHash, layer, normalizedTime, 0, false); }
+void muse_Animator_CrossFade(Il2CppObject* self, int32_t stateHashName, float normalizedTransitionDuration, int32_t layer, float normalizedTimeOffset, float normalizedTransitionTime)
+{
+	if (normalizedTransitionTime > 0) muse_warn_once("Animator.CrossFade empezado a medias: empieza de cero", NULL);
+	ask(self, stateHashName, layer, normalizedTimeOffset, normalizedTransitionDuration, false);
+}
+void muse_Animator_CrossFadeInFixedTime(Il2CppObject* self, int32_t stateHashName, float fixedTransitionDuration, int32_t layer, float fixedTimeOffset, float)
+{
+	if (fixedTimeOffset > 0) muse_warn_once("Animator.CrossFadeInFixedTime con desfase: empieza por el principio", NULL);
+	ask(self, stateHashName, layer, 0, fixedTransitionDuration, true);
 }
 bool muse_Animator_HasState(Il2CppObject* self, int32_t layerIndex, int32_t stateID)
 {
@@ -719,6 +758,12 @@ void muse_Animator_GetAnimatorTransitionInfo(Il2CppObject* self, int32_t layerIn
 	const Track* t = track(self, layerIndex, &s);
 	*info = MuseAnimatorTransitionInfo();
 	if (t == NULL || t->next.state < 0) return;
+	if (t->transition < 0)                           // la de un CrossFade: no tiene nombre
+	{
+		info->m_HasFixedDuration = true; info->m_Duration = t->duration;
+		info->m_NormalizedTime = t->duration > 0 ? t->elapsed / t->duration : 1;
+		return;
+	}
 	const Transition& x = s.machine(layerIndex).transitions[t->transition];
 	info->m_FullPath = (int32_t)x.full; info->m_UserName = (int32_t)x.user; info->m_Name = (int32_t)x.id;
 	info->m_HasFixedDuration = x.fixed; info->m_Duration = x.duration;
@@ -771,6 +816,9 @@ int32_t muse_Animator_GetIntegerID(Il2CppObject* self, int32_t id) { const Value
 void muse_Animator_SetIntegerID(Il2CppObject* self, int32_t id, int32_t value) { if (Value* v = parameter(self, (uint32_t)id, PARAMETER_INT)) v->i = value; }
 bool muse_Animator_GetBoolID(Il2CppObject* self, int32_t id) { const Value* v = parameter(self, (uint32_t)id, PARAMETER_BOOL); return v && v->i != 0; }
 void muse_Animator_SetBoolID(Il2CppObject* self, int32_t id, bool value) { if (Value* v = parameter(self, (uint32_t)id, PARAMETER_BOOL)) v->i = value; }
+void muse_Animator_SetFloatString(Il2CppObject* self, Il2CppString* name, float value) { muse_Animator_SetFloatID(self, (int32_t)hash_of(name), value); }
+void muse_Animator_SetIntegerString(Il2CppObject* self, Il2CppString* name, int32_t value) { muse_Animator_SetIntegerID(self, (int32_t)hash_of(name), value); }
+void muse_Animator_SetBoolString(Il2CppObject* self, Il2CppString* name, bool value) { muse_Animator_SetBoolID(self, (int32_t)hash_of(name), value); }
 void muse_Animator_SetTriggerID(Il2CppObject* self, int32_t id) { set_trigger(self, (uint32_t)id, true); }
 void muse_Animator_SetTriggerString(Il2CppObject* self, Il2CppString* name) { set_trigger(self, hash_of(name), true); }
 void muse_Animator_ResetTriggerString(Il2CppObject* self, Il2CppString* name) { set_trigger(self, hash_of(name), false); }

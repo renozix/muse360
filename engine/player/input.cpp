@@ -446,8 +446,8 @@ void input_update()
 		if (!focus || MUSE_GAME(busy, false)) { holds[i].buttons = BUTTONS_ALL; holds[i].analog = ANALOG; }
 		withhold(now[i], holds[i], time >= settled_at);
 	}
-	// La ventana de cuentas del juego solo se cierra con el ratón, y debajo el menú seguiría oyendo el mando: B la cierra y lo demás
-	// espera. El puntero funciona igual.
+	// Una ventana del juego que no oye el mando: B la cierra, y con los demás botones decide el juego si llegan a lo que hay debajo.
+	// El puntero funciona igual.
 	for (int i = 0; i < PADS; i++)
 		if (slot_of[i] >= 0 && now[i].pressed != 0 && !(pointer.on && pointer.owner == i) && MUSE_GAME(overlay, false, (now[i].pressed & INPUT_GAMEPAD_B) != 0))
 		{
@@ -505,6 +505,7 @@ float muse_Input_GetAxisRaw(Il2CppString* axisName) { ONLY_MAIN(); return axis_v
 bool muse_Input_GetButton(Il2CppString* buttonName) { ONLY_MAIN(); return button_value(buttonName, muse_input.key_held); }
 bool muse_Input_GetButtonDown(Il2CppString* buttonName) { ONLY_MAIN(); return button_value(buttonName, muse_input.key_down); }
 bool muse_Input_GetButtonUp(Il2CppString* buttonName) { ONLY_MAIN(); return button_value(buttonName, muse_input.key_up); }
+bool muse_Input_get_anyKey() { return muse_input.any; }
 bool muse_Input_get_anyKeyDown() { return muse_input.any_down; }
 
 Il2CppArray* muse_Input_GetJoystickNames()
@@ -523,6 +524,11 @@ bool muse_Input_get_touchSupported() { return false; }
 bool muse_Input_get_touchPressureSupported() { return false; }
 void muse_Input_GetTouch_Injected(int32_t, MuseTouch*) { muse_throw_argument("there are no touches"); }
 void muse_Input_get_acceleration_Injected(MuseVector3* ret) { ret->x = ret->y = ret->z = 0; }
+// Sin giróscopo: se declara el primero, que nunca se mueve.
+int32_t muse_Input_GetGyroInternal() { return 0; }
+void muse_Gyroscope_setEnabled_Internal(int32_t, bool) {}
+void muse_Gyroscope_gravity_Internal_Injected(int32_t, MuseVector3* ret) { ret->x = ret->y = 0; ret->z = -1; }
+void muse_Gyroscope_rotationRateUnbiased_Internal_Injected(int32_t, MuseVector3* ret) { ret->x = ret->y = ret->z = 0; }
 int32_t muse_Input_get_deviceOrientation() { return 0; }        // Unknown
 Il2CppString* muse_Input_get_inputString() { return muse_string_new(""); }
 Il2CppString* muse_Input_get_compositionString() { return muse_string_new(""); }

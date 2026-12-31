@@ -3,7 +3,7 @@
 
 // ---- CommandBuffer. Los destinos temporales se piden aquí al grabar: engine_render.h no da un manejador para nombrarlos.
 struct TemporaryTarget { RNameId name; RTexture texture; };
-struct CommandsData { RCommands handle; MuseArray<TemporaryTarget> temporary; };
+struct CommandsData { RCommands handle; MuseArray<TemporaryTarget> temporary; RMatrix view, projection; };
 static CommandsData* commands_of(Il2CppObject* self)
 {
 	CommandsData* c = self ? (CommandsData*)muse_get<muse_fields::CommandBuffer_m_Ptr>(self) : NULL;
@@ -112,6 +112,7 @@ intptr_t muse_CommandBuffer_InitBuffer()
 	drawing_open();
 	CommandsData* c = (CommandsData*)muse_alloc(sizeof(CommandsData), MUSE_MEM_MISC);
 	c->handle = render_commands_create();
+	for (int i = 0; i < 4; i++) c->view.m[i * 5] = c->projection.m[i * 5] = 1;
 	return (intptr_t)c;
 }
 void muse_CommandBuffer_ReleaseBuffer(Il2CppObject* self) { void* c = (void*)muse_get<muse_fields::CommandBuffer_m_Ptr>(self); if (c) muse_defer(commands_free, c); }
@@ -130,7 +131,23 @@ void muse_CommandBuffer_ClearRenderTarget_Injected(Il2CppObject* self, bool clea
 void muse_CommandBuffer_SetViewport_Injected(Il2CppObject* self, MuseRect* pixelRect) { render_commands_viewport(commands_of(self)->handle, (const RRect*)pixelRect); }
 void muse_CommandBuffer_EnableScissorRect_Injected(Il2CppObject* self, MuseRect* scissor) { render_commands_scissor(commands_of(self)->handle, 1, (const RRect*)scissor); }
 void muse_CommandBuffer_DisableScissorRect(Il2CppObject* self) { const RRect none = { 0, 0, 0, 0 }; render_commands_scissor(commands_of(self)->handle, 0, &none); }
-void muse_CommandBuffer_SetViewProjectionMatrices_Injected(Il2CppObject* self, MuseMatrix4x4* view, MuseMatrix4x4* proj) { render_commands_view_projection(commands_of(self)->handle, render_matrix(view), render_matrix(proj)); }
+void muse_CommandBuffer_SetViewProjectionMatrices_Injected(Il2CppObject* self, MuseMatrix4x4* view, MuseMatrix4x4* proj)
+{
+	CommandsData* c = commands_of(self);
+	c->view = *render_matrix(view);
+	c->projection = *render_matrix(proj);
+	render_commands_view_projection(c->handle, &c->view, &c->projection);
+}
+// El dibujo las recibe juntas: la otra es la última que se grabó en este mismo búfer.
+void muse_CommandBuffer_SetViewMatrix_Injected(Il2CppObject* self, MuseMatrix4x4* view) { CommandsData* c = commands_of(self); c->view = *render_matrix(view); render_commands_view_projection(c->handle, &c->view, &c->projection); }
+void muse_CommandBuffer_SetProjectionMatrix_Injected(Il2CppObject* self, MuseMatrix4x4* proj) { CommandsData* c = commands_of(self); c->projection = *render_matrix(proj); render_commands_view_projection(c->handle, &c->view, &c->projection); }
+void muse_CommandBuffer_SetRenderTargetMulti_Internal_Injected(Il2CppObject* self, Il2CppArray* colors, MuseRenderTargetIdentifier* depth, Il2CppArray*, Il2CppArray*, int32_t, int32_t)
+{
+	CommandsData* c = commands_of(self);
+	const uint32_t n = colors ? il2cpp_array_length(colors) : 0;
+	if (n != 1) muse_warn_once("CommandBuffer.SetRenderTarget: varios destinos sin soporte; vale el primero", NULL);
+	render_commands_target(c->handle, n ? identifier(c, &muse_items<MuseRenderTargetIdentifier>(colors)[0]) : 0, identifier(c, depth));
+}
 void muse_CommandBuffer_SetGlobalFloat(Il2CppObject* self, int32_t nameID, float value) { const RVec4 v = { value, value, value, value }; render_commands_global_vector(commands_of(self)->handle, nameID, &v); }
 void muse_CommandBuffer_SetGlobalVector_Injected(Il2CppObject* self, int32_t nameID, MuseVector4* value) { render_commands_global_vector(commands_of(self)->handle, nameID, (const RVec4*)value); }
 void muse_CommandBuffer_SetGlobalColor_Injected(Il2CppObject* self, int32_t nameID, MuseColor* value) { render_commands_global_vector(commands_of(self)->handle, nameID, (const RVec4*)value); }
@@ -139,8 +156,8 @@ void muse_CommandBuffer_Internal_DrawMesh_Injected(Il2CppObject* self, Il2CppObj
 void muse_CommandBuffer_Internal_DrawRenderer(Il2CppObject* self, Il2CppObject* renderer, Il2CppObject* material, int32_t submeshIndex, int32_t shaderPass) { CommandsData* c = commands_of(self); if (MuseRenderer* r = muse_argument<MuseRenderer>(renderer)) render_commands_draw_renderer(c->handle, muse_renderer_handle(r), muse_material_handle(muse_id(muse_argument<MuseMaterial>(material))), submeshIndex, shaderPass); }
 static void blit(CommandsData* c, RTexture source, RTexture dest, Il2CppObject* mat, int32_t pass, const MuseVector2* scale, const MuseVector2* offset)
 {
-	if (scale->x != 1 || scale->y != 1 || offset->x != 0 || offset->y != 0) muse_warn_once("CommandBuffer.Blit: escala y desplazamiento sin soporte", NULL);
-	render_commands_blit(c->handle, source, dest, muse_material_handle(muse_id(muse_argument<MuseMaterial>(mat))), pass);
+	const RVec4 st = { scale->x, scale->y, offset->x, offset->y };
+	render_commands_blit(c->handle, source, dest, muse_material_handle(muse_id(muse_argument<MuseMaterial>(mat))), pass, &st);
 }
 void muse_CommandBuffer_Blit_Identifier_Injected(Il2CppObject* self, MuseRenderTargetIdentifier* source, MuseRenderTargetIdentifier* dest, Il2CppObject* mat, int32_t pass, MuseVector2* scale, MuseVector2* offset, int32_t sourceDepthSlice, int32_t destDepthSlice) { CommandsData* c = commands_of(self); blit(c, identifier(c, source), identifier(c, dest), mat, pass, scale, offset); }
 void muse_CommandBuffer_Blit_Texture_Injected(Il2CppObject* self, Il2CppObject* source, MuseRenderTargetIdentifier* dest, Il2CppObject* mat, int32_t pass, MuseVector2* scale, MuseVector2* offset, int32_t sourceDepthSlice, int32_t destDepthSlice) { CommandsData* c = commands_of(self); blit(c, muse_texture_handle(muse_id(muse_argument<MuseTexture>(source))), identifier(c, dest), mat, pass, scale, offset); }
@@ -149,6 +166,9 @@ void muse_Camera_AddCommandBufferImpl(Il2CppObject* self, int32_t evt, Il2CppObj
 void muse_Camera_RemoveCommandBufferImpl(Il2CppObject* self, int32_t evt, Il2CppObject* buffer) { MuseCamera* c = muse_self<MuseCamera>(self); render_camera_remove_commands(muse_camera_handle(c->id), evt, commands_of(buffer)->handle); }
 
 // ---- Graphics
+void muse_Graphics_ExecuteCommandBuffer(Il2CppObject* buffer) { render_commands_execute(commands_of(buffer)->handle); }
+// Solo la llama OnGUI, y el motor no da la vuelta de dibujo de IMGUI.
+void muse_Graphics_Internal_DrawTexture(MuseInternal_DrawTextureArguments*) { muse_warn_once("Graphics.DrawTexture", "sin interfaz IMGUI"); }
 static void blit_now(Il2CppObject* source, Il2CppObject* dest, RMaterial material, int32_t pass, bool activate)
 {
 	drawing_open();
@@ -256,6 +276,9 @@ static bool linear_intensity;
 Il2CppObject* muse_GraphicsSettings_get_INTERNAL_currentRenderPipeline() { return NULL; }                       // tubería incorporada
 bool muse_GraphicsSettings_get_lightsUseLinearIntensity() { return linear_intensity; }
 void muse_GraphicsSettings_set_lightsUseLinearIntensity(bool value) { linear_intensity = value; }
+// La tubería por guion no se usa: quien la pone se queda con la incorporada, y get_currentRenderPipeline lo dice.
+void muse_GraphicsSettings_set_INTERNAL_defaultRenderPipeline(Il2CppObject* value) { if (value != NULL) muse_warn_once("GraphicsSettings.defaultRenderPipeline", "solo hay tubería incorporada"); }
+void muse_GraphicsSettings_set_useScriptableRenderPipelineBatching(bool) {}
 bool muse_GraphicsSettings_AllowEnlightenSupportForUpgradedProject() { return false; }
 float muse_ScalableBufferManager_get_widthScaleFactor() { return 1; }                                          // la consola dibuja siempre a tamaño completo
 float muse_ScalableBufferManager_get_heightScaleFactor() { return 1; }

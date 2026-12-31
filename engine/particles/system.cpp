@@ -80,13 +80,13 @@ bool read_module(MuseReader* r, ParticleData* s, uint32_t bit)
 	return on;
 }
 void lacks(bool missing, const char* what) { if (missing) muse_warn_once("ParticleSystem: sin hacer", what); }
-struct Fan { float value; int32_t mode; float spread; bool plain; };                // MultiModeParameter: solo el modo al azar
+struct Fan { float value; int32_t mode; float spread; };                            // MultiModeParameter
+enum FanMode { FAN_RANDOM, FAN_LOOP, FAN_PING_PONG, FAN_BURST };
 Fan read_fan(MuseReader* r)
 {
 	Fan f;
 	f.value = muse_read_f32(r); f.mode = muse_read_i32(r); f.spread = muse_read_f32(r);
 	read_curve(r, NULL);
-	f.plain = f.mode == 0 && f.spread == 0;
 	return f;
 }
 
@@ -99,7 +99,7 @@ void read_shape(MuseReader* r, ParticleData* s)
 	float thickness[3];
 	muse_read_floats(r, thickness, 3);
 	s->radius_thickness = muse_read_f32(r);
-	muse_read_f32(r);
+	s->donut_radius = muse_read_f32(r);
 	muse_read_floats(r, &s->shape_position.x, 3);
 	muse_read_floats(r, &s->shape_rotation.x, 3);
 	muse_read_floats(r, &s->shape_scale.x, 3);
@@ -110,14 +110,19 @@ void read_shape(MuseReader* r, ParticleData* s)
 	s->align_to_direction = read_flag(r);
 	muse_read_reference(r);
 	muse_read_bytes(r, 12 + 3); muse_read_align(r);
-	const float direction = muse_read_f32(r), sphere = muse_read_f32(r), position = muse_read_f32(r);
+	s->random_direction = muse_read_f32(r);
+	s->sphere_direction = muse_read_f32(r);
+	s->random_position = muse_read_f32(r);
 	const Fan radius = read_fan(r), arc = read_fan(r);
 	s->radius = radius.value;
 	s->arc = arc.value;
+	s->arc_step = arc.spread;
+	s->arc_even = arc.mode == FAN_BURST;
 	if (!on) return;
-	lacks(s->shape != SHAPE_CONE && s->shape != SHAPE_BOX && s->shape != SHAPE_CIRCLE && s->shape != SHAPE_EDGE, "forma de emisión");
-	lacks(!radius.plain || !arc.plain, "reparto de la forma que no es al azar");
-	lacks(direction != 0 || sphere != 0 || position != 0 || (s->shape == SHAPE_BOX && (thickness[0] != 0 || thickness[1] != 0 || thickness[2] != 0)), "azar añadido a la forma");
+	static const uint8_t done[] = { SHAPE_SPHERE, SHAPE_HEMISPHERE, SHAPE_CONE, SHAPE_BOX, SHAPE_CIRCLE, SHAPE_EDGE, SHAPE_DONUT, SHAPE_RECTANGLE };
+	lacks(memchr(done, s->shape, sizeof(done)) == NULL, "forma de emisión");
+	lacks(radius.mode != FAN_RANDOM || radius.spread != 0 || arc.mode == FAN_LOOP || arc.mode == FAN_PING_PONG, "reparto de la forma que recorre el arco o el radio");
+	lacks(s->shape == SHAPE_BOX && (thickness[0] != 0 || thickness[1] != 0 || thickness[2] != 0), "caja hueca");
 }
 
 bool read_system(MuseObject* o, MuseReader* r)
@@ -239,10 +244,12 @@ bool read_system(MuseObject* o, MuseReader* r)
 	for (int i = 0; i < 3; i++) read_curve(r, NULL);
 	read_curve(r, on ? &c[C_LIMIT] : NULL);
 	const bool apart = muse_read_bool(r);
-	muse_read_bytes(r, 2); read_flag(r);
+	muse_read_bool(r);
+	s->drag_by_size = muse_read_bool(r);
+	s->drag_by_speed = read_flag(r);
 	s->limit_dampen = muse_read_f32(r);
-	plain = read_curve(r, NULL);
-	lacks(on && (apart || !plain), "límite por ejes o rozamiento");
+	read_curve(r, on ? &c[C_DRAG] : NULL);
+	lacks(on && apart, "límite por ejes");
 
 	on = read_module(r, s, M_NOISE);
 	for (int i = 0; i < 3; i++) read_curve(r, on ? &c[C_NOISE + i] : NULL);
@@ -254,7 +261,11 @@ bool read_system(MuseObject* o, MuseReader* r)
 	read_curve(r, on ? &c[C_NOISE_SCROLL] : NULL);
 	for (int i = 0; i < 3; i++) read_curve(r, NULL);
 	plain = !read_flag(r);
-	plain = read_curve(r, NULL, 1) && plain;
+	// Cuánto mueve: aquí solo se mira si es nada, que es como se pide un ruido que cambia el giro o el tamaño y deja quieta la partícula.
+	Curve amount = { 0, 0, 0, NULL, NULL };
+	plain = read_curve(r, &amount, 1) && plain;
+	s->noise_still = amount.mode == CURVE_CONSTANT && amount.scalar == 0;
+	curve_drop(&amount);
 	plain = read_curve(r, NULL) && plain;
 	plain = read_curve(r, NULL) && plain;
 	lacks(on && (octaves > 1 || !plain), "ruido con octavas, reparto o sobre giro y tamaño");
@@ -265,9 +276,9 @@ bool read_system(MuseObject* o, MuseReader* r)
 	s->size_speed_axes = read_flag(r);
 
 	on = read_module(r, s, M_ROTATION_SPEED);
-	read_curve(r, NULL); read_curve(r, NULL);
+	for (int i = 0; i < 2; i++) read_curve(r, on ? &c[C_SPIN_SPEED_XY + i] : NULL);
 	read_curve(r, on ? &c[C_SPIN_SPEED] : NULL);
-	lacks(read_flag(r) && on, "giro por velocidad en tres ejes");
+	s->spin_speed_axes = read_flag(r) && on;
 	muse_read_floats(r, &s->spin_speed_range.x, 2);
 
 	on = read_module(r, s, M_COLOR_SPEED);
@@ -450,17 +461,28 @@ bool read_renderer(MuseObject* o, MuseReader* r)
 	muse_read_floats(r, &d->pivot.x, 3);
 	float flip[3];
 	muse_read_floats(r, flip, 3);
-	const bool streams = muse_read_bool(r);
+	d->flip_u = flip[0];
+	d->flip_v = flip[1];
+	bool streams = muse_read_bool(r);
 	muse_read_bytes(r, 2); read_flag(r);
-	muse_read_bytes(r, muse_read_count(r, 1)); muse_read_align(r);
+	// Posición, normal, tangente, color y uv son los de serie: pedirlos a mano no cambia nada. El resto no se manda.
+	const uint32_t wanted = muse_read_count(r, 1);
+	const uint8_t* channels = muse_read_bytes(r, wanted);
+	bool own = false;
+	for (uint32_t i = 0; i < wanted && !r->failed; i++) own = channels[i] > 4 || own;
+	streams = streams && own;
+	muse_read_align(r);
 	d->mesh = muse_read_reference(r);
 	bool more = false;
 	for (int i = 0; i < 3; i++) more = muse_read_reference(r) != 0 || more;
-	lacks(muse_read_i32(r) != 0, "interacción con SpriteMask");
+	d->mask = muse_read_i32(r);
 	lacks(d->mode != MODE_BILLBOARD && d->mode != MODE_STRETCH && d->mode != MODE_MESH && d->mode != MODE_NONE, "modo de dibujo horizontal o vertical");
 	lacks(d->sort != 0 && d->sort != 3, "orden por distancia o por antigüedad");
 	lacks(d->alignment > 2, "alineación hacia la cámara o la velocidad");
-	lacks(camera != 0 || flip[0] != 0 || flip[1] != 0 || flip[2] != 0 || streams || more, "volteo, varias mallas o canales propios");
+	lacks(d->mode == MODE_MESH && (flip[0] != 0 || flip[1] != 0 || flip[2] != 0), "volteo de una malla");
+	lacks(camera != 0, "estirado por la velocidad de la cámara");
+	lacks(streams, "canales de vértice propios");
+	lacks(more, "varias mallas");
 	return muse_read_done(r);
 }
 void clone_renderer(MuseObject* to, const MuseObject* from, const MuseRemap* remap)

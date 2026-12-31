@@ -22,6 +22,9 @@ template<class T> struct AnimList : MuseArray<T>
 // ---- clip.cpp
 struct ClipKey { float time, c3, c2, c1, value; };                       // valor = ((c3·d + c2)·d + c1)·d + value, d desde time
 struct ClipCurve { uint32_t first, count; };
+enum { CURVE_DENSE = 0xFFFFFFFFu };                  // en count: no tiene claves, y first es su columna en ClipDense::samples
+// Curvas grabadas a paso fijo. Se guarda la tabla porque un tramo por muestra ocuparía cinco veces más.
+struct ClipDense { uint32_t frames, width; float rate, begin; MuseArray<float> samples; };      // un fotograma detrás de otro, con width columnas
 struct ClipBinding
 {
 	uint32_t path, attribute;                        // CRC32
@@ -39,6 +42,7 @@ struct ClipData : MuseObject
 	int32_t wrap;
 	MuseArray<ClipCurve> curves;
 	MuseArray<ClipKey> keys;
+	ClipDense dense;
 	MuseArray<ClipBinding> bindings;
 	MuseArray<MuseId> references;
 	MuseArray<ClipEvent> events;                     // por tiempo
@@ -60,6 +64,7 @@ struct State
 {
 	uint32_t name, path, full, tag;
 	float speed;
+	uint32_t speed_parameter;                        // multiplica la velocidad; 0 si no lo hay
 	int32_t motion;                                  // índice en los clips del controlador, -1 sin movimiento
 	uint32_t first, count;                           // transiciones
 	bool write_defaults;

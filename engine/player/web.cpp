@@ -17,9 +17,11 @@ struct Handler
 	int32_t users;
 	bool is_bundle;
 	uint8_t* data;
+	char* path;                                          // de dónde salió data, si es un archivo local
 	uint32_t size, crc;
 	MuseId bundle;
 };
+enum { KEEP_DATA = 64 << 10 };                           // lo mayor se suelta tras la primera lectura y, si se vuelve a pedir, se relee
 struct Request
 {
 	int32_t users;                                       // el objeto de C# y la operación en marcha
@@ -36,7 +38,7 @@ void handler_drop(void* p)
 {
 	Handler* h = (Handler*)p;
 	if (h == NULL || __atomic_sub_fetch(&h->users, 1, __ATOMIC_ACQ_REL) != 0) return;
-	muse_free(h->data);
+	muse_free(h->data); muse_free(h->path);
 	muse_free(h);
 }
 Handler* handler_new() { Handler* h = (Handler*)muse_alloc(sizeof(Handler), MUSE_MEM_FILE); h->users = 1; return h; }
@@ -93,7 +95,7 @@ void web_work(MuseOperation* op)
 	{
 		r->code = 200;
 		r->received = (uint64_t)size;
-		if (r->download != NULL && r->download->data == NULL) { r->download->size = (uint32_t)size; r->download->data = data; }
+		if (r->download != NULL && r->download->data == NULL) { r->download->size = (uint32_t)size; r->download->path = muse_strdup(path, MUSE_MEM_FILE); r->download->data = data; }
 		else muse_free(data);
 	}
 	fclose(f);
@@ -262,11 +264,22 @@ void muse_DownloadHandler_Release(Il2CppObject* self) { if (void* h = (void*)mus
 Il2CppString* muse_DownloadHandler_GetContentType(Il2CppObject* self) { download_of(self); return NULL; }
 Il2CppArray* muse_DownloadHandler_InternalGetByteArray(Il2CppObject* dh)
 {
-	const Handler* h = download_of(dh);
+	Handler* h = download_of(dh);
 	// Vacía y no nula si no llegó nada: sin red, el juego lee su longitud para montar el mensaje de error antes de avisar del fallo.
-	const uint32_t size = h->data != NULL ? h->size : 0;
+	const uint32_t size = h->data != NULL || h->path != NULL ? h->size : 0;
 	Il2CppArray* a = il2cpp_array_new(il2cpp_class_from_name(il2cpp_get_corlib(), "System", "Byte"), size);
-	if (size != 0) memcpy(muse_items<uint8_t>(a), h->data, size);
+	if (size == 0) return a;
+	if (h->data != NULL)
+	{
+		memcpy(muse_items<uint8_t>(a), h->data, size);
+		// Addressables no cierra nunca la petición de su catálogo: sus bytes, varios MB, se quedaban en memoria toda la partida.
+		if (h->path != NULL && size > KEEP_DATA) { muse_free(h->data); h->data = NULL; }
+		return a;
+	}
+	FILE* f = fopen(h->path, "rb");
+	const bool whole = f != NULL && fread(muse_items<uint8_t>(a), 1, size, f) == size;
+	if (f != NULL) fclose(f);
+	if (!whole) muse_throw("System.IO", "IOException", h->path);
 	return a;
 }
 intptr_t muse_DownloadHandlerAssetBundle_Create(Il2CppObject*, Il2CppString*, uint32_t crc)

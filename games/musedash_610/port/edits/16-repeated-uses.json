@@ -1,0 +1,155 @@
+{
+ "why": "Cada petición de un recurso le suma un uso, pero el gestor solo apunta la primera de cada nombre y al cambiar de escena devuelve una: lo que piden varias pantallas no se soltaba nunca, y sus paquetes seguían abiertos. Además, si una pantalla devolvía el último uso, el nombre se quedaba apuntado a un recurso muerto y la carga siguiente no se apuntaba. En el cambio de escena se devuelven todos los usos anteriores a la carga de la escena nueva, y los apuntes muertos se quitan. No se devuelve en el acto, como en la versión de 2021, porque ahora muchas pantallas devuelven ellas lo suyo.",
+ "include": [
+  "resource_uses.h"
+ ],
+ "changes": [
+  {
+   "name": "ResourcesManager_LoadFromNameInternal_TisRuntimeObject_gshared",
+   "sha256": "f184cedf86f8984959f4f03368a7b69123feddd3adef817cbacab081fd6b5f0b",
+   "edits": [
+    {
+     "line": 62,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_use_taken(V_1->get_address_of_handle_0()->get_m_InternalOp_0()); /* muse360: uso pedido */",
+      ""
+     ]
+    },
+    {
+     "line": 114,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_forget_dead(__this->get_m_LoadedAssetHandles_8(), ___assetName0); /* muse360: apunte de un recurso ya soltado */",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "U3CU3CLoadFromNameInternalU3Eg__enumeratorU7C0U3Ed_MoveNext_gshared",
+   "sha256": "d1a293dae28b9cfd789d07f0977cd36aee350d8ce4d771b2633d9d77e7b6e942",
+   "edits": [
+    {
+     "line": 54,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_forget_dead(L_9->get_m_LoadedAssetHandles_8(), L_8->get_assetName_1()); /* muse360: apunte de un recurso ya soltado */",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ResourcesManager_UnloadBundle",
+   "sha256": "270c3a4188e4b8f249c0a233e48c951c4aec48914d2b6a6b55f40ab94b1432cd",
+   "edits": [
+    {
+     "line": 65,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (muse_return_uses(L_13)) goto IL_0045; /* muse360: usos repetidos */",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SceneManager_InvokeOnBeforeLoadNewScene",
+   "sha256": "90da2beff6690fc5c0ebb5fd9a509a90d9ac084c639c55b0f97662cbe0629ef8",
+   "edits": [
+    {
+     "line": 3,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_uses_begin(); /* muse360: lo pedido desde aquí es de la escena nueva */",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "file": "Unity.Addressables.cpp",
+   "append": [
+    "",
+    "/* muse360: usos repetidos */",
+    "extern \"C\" void* muse_operation_of(void* result)",
+    "{",
+    "\tif (result == NULL) return NULL;",
+    "\tstatic bool ready;",
+    "\tif (!ready) { il2cpp_codegen_initialize_method(@{AddressablesImpl_ReleaseInstance_m}_MetadataUsageId); ready = true; }",
+    "\t@{AsyncOperationHandle_t} handle;",
+    "\tmemset(&handle, 0, sizeof(handle));",
+    "\tif (!@{AddressablesImpl_ReleaseInstance:29:13}(@{Addressables_get_m_Addressables_m}_inline(NULL)->get_m_resultToHandle_12(), (RuntimeObject*)result, &handle, @{AddressablesImpl_ReleaseInstance:29:183})) return NULL;",
+    "\treturn handle.get_m_InternalOp_1();",
+    "}",
+    "",
+    "extern \"C\" void muse_forget_dead(void* loaded, void* name)",
+    "{",
+    "\tif (loaded == NULL || name == NULL) return;",
+    "\tstatic const MethodInfo *find, *drop;",
+    "\tif (drop == NULL)",
+    "\t{",
+    "\t\tIl2CppClass* k = il2cpp_object_get_class((Il2CppObject*)loaded);",
+    "\t\tfind = il2cpp_class_get_method_from_name(k, \"TryGetValue\", 2);",
+    "\t\tdrop = il2cpp_class_get_method_from_name(k, \"Remove\", 1);",
+    "\t\tif (find == NULL || drop == NULL) { drop = NULL; return; }",
+    "\t}",
+    "\tIl2CppObject* kept = NULL;",
+    "\tvoid* args[] = { name, &kept };",
+    "\tIl2CppException* error = NULL;",
+    "\tIl2CppObject* hit = il2cpp_runtime_invoke(find, loaded, args, &error);",
+    "\tif (error != NULL || hit == NULL || !*(bool*)il2cpp_object_unbox(hit) || muse_operation_of(kept) != NULL) return;",
+    "\til2cpp_runtime_invoke(drop, loaded, args, &error);",
+    "}",
+    ""
+   ]
+  },
+  {
+   "file": "Unity.ResourceManager.cpp",
+   "append": [
+    "",
+    "/* muse360: usos repetidos */",
+    "#include <unordered_map>",
+    "struct MuseTaken { int32_t count; uint32_t frame; };",
+    "static std::unordered_map<void*, MuseTaken>& muse_taken() { static std::unordered_map<void*, MuseTaken> taken; return taken; }",
+    "",
+    "extern \"C\" void muse_uses_begin() { muse_taken().clear(); }",
+    "",
+    "extern \"C\" void muse_use_taken(void* operation)",
+    "{",
+    "\tif (operation == NULL) return;",
+    "\tMuseTaken& k = muse_taken()[operation];",
+    "\tk.count++;",
+    "\tk.frame = muse_fast_frame();",
+    "}",
+    "",
+    "extern \"C\" bool muse_return_uses(void* result)",
+    "{",
+    "\tRuntimeObject* op = (RuntimeObject*)muse_operation_of(result);",
+    "\tif (op == NULL) return false;",
+    "\tstatic bool ready;",
+    "\tif (!ready) { il2cpp_codegen_initialize_method(@{AsyncOperationHandle_Release_m}_MetadataUsageId); ready = true; }",
+    "\tint32_t fresh = 0, waiting = 0;",
+    "\tconst std::unordered_map<void*, MuseTaken>::const_iterator at = muse_taken().find(op);",
+    "\tif (at != muse_taken().end())",
+    "\t{",
+    "\t\tfresh = at->second.count;",
+    "\t\twaiting = muse_fast_frame() - at->second.frame <= 2 ? 1 : 0;",
+    "\t}",
+    "\tint32_t old = InterfaceFuncInvoker0< int32_t >::Invoke(6, @{IAsyncOperation_t}_il2cpp_TypeInfo_var, op) - fresh - waiting;",
+    "\tif (old <= 0) return false;",
+    "\tif (fresh == 0) old--;",
+    "\tfor (; old > 0; old--) InterfaceActionInvoker0::Invoke(4, @{IAsyncOperation_t}_il2cpp_TypeInfo_var, op);",
+    "\treturn fresh != 0;",
+    "}",
+    ""
+   ]
+  }
+ ]
+}

@@ -99,6 +99,13 @@ void look_of(const ParticleData* s, const Place& f, const Particle& p, Look* o)
 	if (s->modules & M_SHEET) sheet(s, p, t, o);
 }
 
+// En un cuadro, el espejo de la figura es leer su trozo de textura desde el otro lado.
+void flip(const ParticleRendererData* d, const Particle& p, Look* o)
+{
+	if (chance(p.seed, 0x103) < d->flip_u) { o->u += o->u_size; o->u_size = -o->u_size; }
+	if (chance(p.seed, 0x104) < d->flip_v) { o->v += o->v_size; o->v_size = -o->v_size; }
+}
+
 struct Box { MuseVector3 low, high; };
 inline void put(RDynamicVertex* to, const MuseVector3& at, const Look& o, float u, float v, Box* box)
 {
@@ -121,6 +128,7 @@ void draw(ParticleData* s, ParticleRendererData* d, const View& w)
 	// Se pide siempre la capacidad entera: el dibujo guarda su copia y así no vuelve a pedir memoria.
 	const uint32_t room = s->room < fit ? s->room : fit, skip = s->count > room ? s->count - room : 0;
 	const RRenderer handle = muse_renderer_handle(d);
+	if (d->mask) render_dynamic_mask(handle, d->mask);
 	uint16_t* index = NULL;
 	RDynamicVertex* to = handle ? render_dynamic_begin(handle, room * corners, room * links, &index) : NULL;
 	if (to == NULL) return;
@@ -148,6 +156,7 @@ void draw(ParticleData* s, ParticleRendererData* d, const View& w)
 		std::sort(order, order + (s->count - skip));
 	}
 
+	const bool flips = !mesh && (d->flip_u > 0 || d->flip_v > 0), solid_turn = s->rotation_3d || s->spin_speed_axes;
 	Box box = { vec(1e30f, 1e30f, 1e30f), vec(-1e30f, -1e30f, -1e30f) };
 	uint32_t vertices = 0, indices = 0;
 	for (uint32_t i = skip; i < s->count; i++)
@@ -155,6 +164,7 @@ void draw(ParticleData* s, ParticleRendererData* d, const View& w)
 		const Particle& p = s->list[sorted ? order[i - skip].index : i];
 		Look o;
 		look_of(s, f, p, &o);
+		if (flips) flip(d, p, &o);
 		if (o.color.a == 0 && o.color.r == 0 && o.color.g == 0 && o.color.b == 0) continue;
 		if (mesh)
 		{
@@ -190,7 +200,7 @@ void draw(ParticleData* s, ParticleRendererData* d, const View& w)
 		else
 		{
 			float r[9];
-			if (s->rotation_3d) turn_of_euler(p.rotation * -1, r);
+			if (solid_turn) turn_of_euler(p.rotation * -1, r);
 			else
 			{
 				// Un giro positivo se ve en el sentido del reloj.

@@ -26,7 +26,7 @@ struct SeriesExtra
 SeriesExtra* series_extra(const MuseSeries* series);
 MuseSeries* series_external(const MuseSeries* series, uint32_t index);
 // Identificador de un objeto por su posición en la tabla.
-inline MuseId series_id(const MuseSeries* series, uint32_t object) { return series->ids[object] = series_extra(series)->base + (MuseId)object; }
+inline MuseId series_id(const MuseSeries* series, uint32_t object) { return series_extra(series)->base + (MuseId)object; }
 
 // Los bytes sueltos de un objeto. Apuntan al bloque retenido o, si cruzan de bloque, a una copia.
 struct ObjectBytes { const uint8_t* data; uint32_t size; void* copy; uint8_t* block; };
@@ -87,7 +87,9 @@ MuseId object_component(MuseSeries* series, uint32_t object, Il2CppClass* klass)
 MuseOperation* load_operation(int kind, const char* managed_class, const MuseId* ids, uint32_t count);
 void object_forget(MuseId id);                           // ya no está cargado
 bool resources_init();
-void datos_counts(uint32_t* packs, uint32_t* series, uint32_t* loose_bytes);
+// Lo que ocupan los archivos abiertos: bloques sueltos que nadie retiene, metadatos tal como se leen y tablas propias del motor.
+struct DatosCounts { uint32_t packs, series, loose_bytes, metadata_bytes, table_bytes; };
+void datos_counts(DatosCounts* out);
 
 // ---- Avisos con número de clase, que no es texto del juego
 void warn_class(const char* what, int32_t class_id);

@@ -1,4 +1,4 @@
-"""Comprueba que la copia del juego es la de 2021, entera, y que Steam tiene el juego instalado en este equipo."""
+"""Comprueba que la copia del juego es la de la versión elegida, entera, y que Steam tiene el juego instalado en este equipo."""
 import json
 
 from ..context import steam_libraries
@@ -21,7 +21,7 @@ def check_steam(ctx):
 
 
 def check(ctx):
-    """Mira la copia de 2021 sin escribir en ella. Devuelve lo que se guarda en copy.json."""
+    """Mira la copia del juego sin escribir en ella. Devuelve lo que se guarda en copy.json."""
     from ..data.unity import engine_version
     want, data = ctx.settings["copy"], ctx.game_data
     found = data / "globalgamemanagers"
@@ -60,7 +60,7 @@ def run(ctx):
 def doctor(ctx):
     out = []
     for title, test in (("Juego instalado en Steam", lambda: check_steam(ctx) or "instalado"),
-                        ("Copia de 2021", lambda: "%(files)d archivos" % check(ctx))):
+                        ("Copia de la versión " + ctx.version, lambda: "%(files)d archivos" % check(ctx))):
         try:
             out.append((title, True, test()))
         except PortError as e:

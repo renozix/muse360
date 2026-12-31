@@ -232,6 +232,30 @@ bool muse_Animation_PlayDefaultAnimation(Il2CppObject* self, int32_t mode)
 	make_states(a);
 	return a->clip != 0 && muse_ref<ClipData>(a->clip) != NULL && play(a, state_for(a, a->clip), mode);
 }
+void muse_Animation_set_clip(Il2CppObject* self, Il2CppObject* value) { self_animation(self)->clip = muse_id(muse_argument<ClipData>(value)); }
+void muse_Animation_set_playAutomatically(Il2CppObject* self, bool value) { self_animation(self)->automatic = value; }
+void muse_Animation_AddClip(Il2CppObject* self, Il2CppObject* clip, Il2CppString* newName, int32_t firstFrame, int32_t lastFrame, bool)
+{
+	AnimationData* a = self_animation(self);
+	const ClipData* c = muse_argument<ClipData>(clip);
+	if (c == NULL) muse_throw_null("clip");
+	char text[256];
+	muse_string_utf8(newName, text, sizeof(text));
+	if (strcmp(text, muse_object_name(c)) != 0) muse_warn_once("Animation.AddClip con otro nombre: el estado conserva el del clip", NULL);
+	if (firstFrame > 0 || lastFrame < (int32_t)(c->length * c->rate)) muse_warn_once("Animation.AddClip con un tramo: entra el clip entero", NULL);
+	for (uint32_t i = 0; i < a->clips.count; i++) if (a->clips[i] == c->id) return;
+	a->clips.push(c->id, MUSE_MEM_ANIMATION);
+}
+// Sin mezcla de estados: con peso se ve entero y sin él no se ve.
+void muse_Animation_Blend(Il2CppObject* self, Il2CppString* animation, float targetWeight, float)
+{
+	AnimationData* a = self_animation(self);
+	LegacyState* s = state_named(a, animation);
+	if (s == NULL) { muse_warn_once("Animation.Blend de un estado que no existe", NULL); return; }
+	muse_warn_once("Animation.Blend: el cambio es inmediato", NULL);
+	s->weight = targetWeight;
+	if (targetWeight > 0 && !s->playing) play(a, s, 0);
+}
 Il2CppObject* muse_Animation_get_clip(Il2CppObject* self) { return muse_managed_id(self_animation(self)->clip); }
 bool muse_Animation_get_isPlaying(Il2CppObject* self)
 {
@@ -247,6 +271,8 @@ void muse_AnimationState_set_normalizedTime(Il2CppObject* self, float value)
 	const ClipData* c = muse_ref<ClipData>(s->clip);
 	s->time = s->previous = c ? value * c->length : 0;
 }
+void muse_AnimationState_set_layer(Il2CppObject* self, int32_t value) { self_state(self); if (value != 0) muse_warn_once("AnimationState.layer: solo hay una capa", NULL); }
+Il2CppObject* muse_AnimationState_get_clip(Il2CppObject* self) { return muse_managed_id(self_state(self)->clip); }
 void muse_AnimationState_set_weight(Il2CppObject* self, float value)
 {
 	self_state(self)->weight = value;

@@ -211,7 +211,8 @@ MuseComponent* muse_component_get_native(MuseGameObject* object, int32_t class_i
 
 static void list_down(MuseGameObject* go, Il2CppClass* klass, bool inactive, MuseArray<MuseId>* found)
 {
-	if (inactive || go->active_self) for (uint32_t i = 0; i < go->components.count; i++) if (is_a(klass, go->components[i])) found->push(go->components[i]->id, MUSE_MEM_MISC);
+	// El objeto por el que se empieza cuenta aunque esté apagado, como en Unity; solo se saltan los hijos apagados.
+	for (uint32_t i = 0; i < go->components.count; i++) if (is_a(klass, go->components[i])) found->push(go->components[i]->id, MUSE_MEM_MISC);
 	for (uint32_t i = 0; go->transform != NULL && i < go->transform->children.count; i++)
 	{
 		MuseGameObject* child = go->transform->children[i]->game_object;
@@ -519,6 +520,8 @@ Il2CppObject* muse_GameObject_Internal_AddComponentWithType(Il2CppObject* self, 
 void muse_GameObject_GetComponentFastPath(Il2CppObject* self, Il2CppReflectionType* type, intptr_t oneFurtherThanResultValue) { get_fast(self_game_object(self), type, oneFurtherThanResultValue); }
 void muse_GameObject_TryGetComponentFastPath(Il2CppObject* self, Il2CppReflectionType* type, intptr_t oneFurtherThanResultValue) { get_fast(self_game_object(self), type, oneFurtherThanResultValue); }
 Il2CppObject* muse_GameObject_GetComponent(Il2CppObject* self, Il2CppReflectionType* type) { return get_managed(self_game_object(self), type); }
+
+Il2CppObject* muse_GameObject_TryGetComponentInternal(Il2CppObject* self, Il2CppReflectionType* type) { return get_managed(self_game_object(self), type); }
 
 Il2CppObject* muse_GameObject_GetComponentByName(Il2CppObject* self, Il2CppString* type)
 {

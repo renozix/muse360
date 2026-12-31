@@ -2,7 +2,7 @@
 
 ## Proyecto
 
-El repositorio, el motor, sus programas y sus archivos se llaman `muse360` (`muse360.xex`, `muse360_convert.py`). En el código el prefijo es `muse_`, `Muse` o `MUSE_`; el paquete del conversor es `muse_convert`; los packs llevan la magia `MPK1` y la extensión `.mpk`. El repositorio contiene además la investigación de un port directo (ver `docs/RESEARCH.md`, secciones 9 a 13).
+El repositorio, el motor, sus programas y sus archivos se llaman `muse360` (`muse360.xex`, `muse360_convert.py`). En el código el prefijo es `muse_`, `Muse` o `MUSE_`; el paquete del conversor es `muse_convert`; los packs llevan la magia `MPK1` y la extensión `.mpk`. El repositorio contiene además la investigación de un port directo (ver `docs/RESEARCH.md`, secciones 9 a 14).
 
 Muse360: motor de ritmo 2D para Xbox 360 (RGH/JTAG) más un conversor en PC que genera packs desde la copia de Muse Dash instalada por el usuario. El plan y su evidencia están en `docs/`. Léelos antes de proponer cambios de rumbo:
 
@@ -10,7 +10,7 @@ Muse360: motor de ritmo 2D para Xbox 360 (RGH/JTAG) más un conversor en PC que 
 - `docs/DECISIONS.md`: decisiones tomadas y abiertas.
 - `docs/PORT_STATUS.md`: qué funciona del port directo y qué falta.
 - `docs/PORT_BUILD.md`: cómo se construye el port, paso a paso.
-- `docs/ENGINE.md`: motor del port directo (`engine/` y `games/musedash/`).
+- `docs/ENGINE.md`: motor del port directo (`engine/`, `games/musedash/` y `games/musedash_610/`).
 - `docs/MVP.md`: etapas y criterios de terminado. Cada etapa se cita por su nombre, sin códigos ni números.
 - `docs/ARCHITECTURE.md`: piezas, capa de plataforma, reglas de código.
 - `docs/PACK_FORMAT.md`: formato binario del pack.
@@ -136,7 +136,7 @@ powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xenia <xenia_can
 powershell -ExecutionPolicy Bypass -File tools/xenia_smoke.ps1 -Xenia <xenia_canary.exe> -Xex out/x360/muse360/muse360.xex -GameArgs "demo.mpk --autoplay --batch --expect-perfect"
 ```
 
-Port directo (guía en `docs/PORT_BUILD.md`; la salida va a `out/port`):
+Port directo (guía en `docs/PORT_BUILD.md`; la salida va a `out/port`, o a `out/port_610` con la 6.10). `MUSE_VERSION` elige la versión del juego: `2021`, la predeterminada, o `6.10`; se pone en el entorno o en `.env`:
 
 ```
 .venv/Scripts/python tools/port/muse360_port.py doctor

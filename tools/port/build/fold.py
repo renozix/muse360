@@ -33,6 +33,8 @@ class Elf:
         self.data = data
         self.table, = struct.unpack_from(">I", data, 32)
         count, names = struct.unpack_from(">HH", data, 48)
+        first = struct.unpack_from(">10I", data, self.table) if self.table else (0,) * 10
+        count, names = count or first[5], first[6] if names == 0xFFFF else names     # con más de 65279 secciones, las cuentas van en la primera
         # nombre, tipo, banderas, dirección, posición, tamaño, enlace, información, alineación, tamaño de entrada
         self.sections = [struct.unpack_from(">10I", data, self.table + 40 * i) for i in range(count)]
         self.named = {self.text(self.sections[names][4] + s[0]): s for s in self.sections}

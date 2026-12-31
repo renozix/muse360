@@ -18,7 +18,7 @@ class Library
 		resolver.AddSearchDirectory(folder);
 		Modules = Directory.GetFiles(folder, "*.dll").OrderBy(x => x, StringComparer.Ordinal)
 			.Select(f => ModuleDefinition.ReadModule(f, new ReaderParameters { AssemblyResolver = resolver, InMemory = true })).ToList();
-		byName = Modules.ToDictionary(m => m.Assembly.Name.Name);
+		byName = Modules.GroupBy(m => m.Assembly.Name.Name).ToDictionary(g => g.Key, g => g.First());     // sin recortar, la misma biblioteca puede venir en dos archivos
 		foreach (var m in Modules) foreach (var t in AllTypes(m)) types[(m.Assembly.Name.Name, t.FullName)] = t;
 		Methods = Modules.SelectMany(AllTypes).SelectMany(t => t.Methods).ToList();
 	}
@@ -48,6 +48,16 @@ class Library
 			d = m.ExportedTypes.Where(x => x.FullName == e.FullName).Select(x => types.GetValueOrDefault(((x.Scope as AssemblyNameReference)?.Name ?? scope, x.FullName))).FirstOrDefault();
 		return cache[t] = d;
 	}
+
+	// Si están todos los tipos de su firma: un ensamblado puede nombrar los de un módulo que el juego no trae.
+	public bool Knows(MethodDefinition d) => d.Parameters.Select(p => p.ParameterType).Append(d.ReturnType).All(Knows);
+	bool Knows(TypeReference t) => t switch
+	{
+		GenericParameter or FunctionPointerType => true,
+		GenericInstanceType g => Definition(g) != null && g.GenericArguments.All(Knows),
+		TypeSpecification s => Knows(s.ElementType),
+		_ => Definition(t) != null
+	};
 
 	public bool IsDelegate(TypeDefinition t) => t.BaseType?.FullName is "System.MulticastDelegate" or "System.Delegate";
 

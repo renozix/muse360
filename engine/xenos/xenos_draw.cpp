@@ -328,13 +328,13 @@ void draw_geometry(RMaterial h, u32 pass, u32 keywords, u32 state, const Geometr
 	edram.dirty = true; frame.stats.draws++; frame.stats.triangles += g.count / 3;
 }
 
-void draw_material(RMaterial h, u32 keywords, u32 state, const Geometry* g, u32 count)
+void draw_material(RMaterial h, u32 keywords, u32 state, const Geometry* g, u32 count, bool every)
 {
 	Material* m = material_get(h); Shader* s = m ? shader_get(m->shader) : NULL; if (!s) return;
 	if (!s->supported) { XLOG_ONCE("xenos: sombreador sin programa en la consola: %08X; lo que lo usa no se dibuja", (unsigned)s->hash); return; }
 	for (u32 i = 0; i < s->pass_count; i++) {
 		const Pass& p = s->passes[i]; if (p.mode == PASS_GRAB) { target_grab(p.grab); continue; }
-		if (p.mode != PASS_ALWAYS && p.mode != PASS_FORWARD_BASE && (p.mode != PASS_VERTEX || s->forward)) continue;
+		if (p.mode != PASS_ALWAYS && p.mode != PASS_FORWARD_BASE && (p.mode != PASS_VERTEX || s->forward) && !(every && p.mode == PASS_OTHER && p.vertex_count && p.pixel_count)) continue;
 		if (!pass_enabled(m, &p)) continue;
 		for (u32 k = 0; k < count; k++) draw_geometry(h, i, keywords | (p.mode == PASS_FORWARD_BASE ? KEYWORD_LIGHT : 0), state, g[k]);
 	}
@@ -361,19 +361,26 @@ void view_set(const View& given, bool matrices_only)
 }
 
 // ---- Blit
-void render_blit(RTexture source, RTexture target, RMaterial material, int pass)
+// La memoria de la pantalla tiene la fila 0 arriba y la de una textura de destino, abajo. Direct3D no lo arregla cuando una lista de órdenes copia
+// la pantalla: la copia queda cabeza abajo y el sombreador del último paso, o una escala de -1, la endereza. Si aquí se entregara derecha, esa
+// segunda vuelta dejaría la imagen invertida. Las copias propias (una cámara con efecto que no borra) no llevan esa segunda vuelta: raw = false.
+void render_blit(RTexture source, RTexture target, RMaterial material, int pass) { const RVec4 same = { 1, 1, 0, 0 }; blit_draw(source, target, material, pass, same, false); }
+void blit_draw(RTexture source, RTexture target, RMaterial material, int pass, const RVec4& st, bool raw)
 {
 	if (!frame.open) return;
 	static RMaterial copy; if (!material_get(copy)) copy = render_material_create(render_shader_find("Hidden/muse360/Copy"));
-	float bottom = 0.0f; if (!source && !target) return;
+	bool turned = false; if (!source && !target) return;
 	if (!source) {      // la pantalla se copia a su textura, que tiene la fila 0 arriba
 		target_set(0); if (!target_begin(false)) return;
-		edram.dirty = true; target_flush(); source = screen.texture; bottom = 1.0f;
+		edram.dirty = true; target_flush(); source = screen.texture; turned = !raw;
 	} else if (source == target_wanted || source == edram.bound) target_flush();
 	target_set(target); if (!target_begin(!material)) return;      // una copia opaca de pantalla entera no necesita lo que hubiera
 	u32 address; volatile u32* o = ring_alloc(6 * 24, &address); if (!o) return;
 	static const s8_pair corners[6] = { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 0, 0 }, { 1, 1 }, { 1, 0 } };
-	for (u32 i = 0; i < 6; i++, o += 6) { o[0] = o[4] = float_word(corners[i].x); o[1] = float_word(corners[i].y); o[5] = float_word(fabsf(bottom - corners[i].y)); o[2] = float_word(0.1f); o[3] = 0xFFFFFFFF; }
+	for (u32 i = 0; i < 6; i++, o += 6) {
+		const float x = corners[i].x, y = corners[i].y, v = y * st.y + st.w; o[0] = float_word(x); o[1] = float_word(y); o[2] = float_word(0.1f); o[3] = 0xFFFFFFFF;
+		o[4] = float_word(x * st.x + st.z); o[5] = float_word(turned ? 1.0f - v : v);
+	}
 	View v; memset(&v, 0, sizeof v); matrix_identity(&v.view); matrix_identity(&v.projection); v.projection.m[0] = v.projection.m[5] = 2.0f; v.projection.m[10] = -2.0f / 101.0f; v.projection.m[12] = v.projection.m[13] = -1.0f; v.projection.m[14] = -99.0f / 101.0f; v.near_clip = -1.0f; v.far_clip = 100.0f; v.orthographic = true; v.size = 0.5f;
 	view_set(v, true); draw_values_reset(); draw_textures(source, 0);
 	const Geometry g = { LAYOUT_SPRITE, address, 6 * 24, 0, 6, XSDK_PRIMITIVE_TRIANGLE_LIST }; const RMaterial m = material ? material : copy;

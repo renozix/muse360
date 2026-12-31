@@ -32,7 +32,9 @@ class Source:
         return cls(ctx.game_data.as_posix(), s["unity_data"], s["data_platform"], (s["default_resources"]["unity"], s["default_resources"]["platform"]))
 
     def path(self, name):
-        return self.folder + "/" + name
+        # En macOS los recursos por defecto de Unity van junto a la carpeta de datos, no dentro.
+        outside = name == "Resources/" + DEFAULT_RESOURCES and not os.path.exists(self.folder + "/" + name)
+        return os.path.dirname(self.folder) + "/" + DEFAULT_RESOURCES if outside else self.folder + "/" + name
 
     def files(self):
         """Todos los archivos con objetos, con su ruta dentro de la carpeta."""
@@ -143,7 +145,8 @@ class Type:
 
 
 class SerializedFile:
-    """types: lista de Type. objects: (pathID, posición, tamaño, tipo). scripts: (archivo, pathID). externals: (guid, clase, ruta)."""
+    """types: lista de Type. objects: (pathID, posición, tamaño, tipo). scripts: (archivo, pathID). externals: (guid, clase, ruta).
+    references: cuántas clases tienen sus objetos guardados con SerializeReference."""
 
     def __init__(self, b, name, source):
         b = self.bytes = memoryview(b)
@@ -200,7 +203,12 @@ class SerializedFile:
             kind = number()
             path, o = text(c, o)
             self.externals.append((guid, kind, path))
-        need(number() == 0, name, "usa SerializeReference, que no está hecho")
+        # Las clases de los objetos guardados con SerializeReference. Sin typetree solo consta cuántas son: cuál es lo dice cada objeto.
+        self.references = number()
+        need(not (trees and self.references), name, "usa SerializeReference con typetree, que no está hecho")
+        for i in range(self.references):
+            need(struct.unpack_from("<iBh", c, o) == (-1, 0, i) and not any(c[o + 7:o + 39]), name, "tiene un tipo referido desconocido")
+            o += 39                                         # clase, marca, índice y dos huellas vacías
         _, o = text(c, o)
         need(o == 20 + size_meta, name, "tiene metadatos que no se entienden")
 

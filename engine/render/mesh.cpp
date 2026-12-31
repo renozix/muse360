@@ -1,7 +1,7 @@
 // Mesh: un solo flujo entrelazado con la disposición que pidió C# o la de los datos.
 #include "render.h"
 
-static const uint8_t format_bytes[] = { 0, 4, 2, 1, 1, 2, 2 };                             // por RVertexFormat
+static const uint8_t format_bytes[] = { 0, 4, 2, 1, 1, 2, 2, 1, 1, 2, 2, 4, 4 };           // por RVertexFormat; detrás, los enteros, que solo salen en los huesos
 uint32_t channel_bytes(const RVertexChannel& c) { return c.format < sizeof(format_bytes) ? format_bytes[c.format] * c.dimension : 0; }
 
 static void layout_set(MuseMesh* m, const RVertexChannel* want)
@@ -68,7 +68,7 @@ void mesh_interleave(MuseMesh* m, const RVertexChannel* serial, uint32_t channel
 		RVertexChannel c = serial[i];
 		c.dimension &= 15;
 		if (c.dimension == 0) continue;
-		if (c.stream > 3 || c.format > 5) { muse_warn_once("malla: canal con flujo o formato sin soporte", NULL); return; }
+		if (c.stream > 3 || c.format > (i < RCHANNEL_COUNT ? 5 : 11)) { muse_warn_once("malla: canal con flujo o formato sin soporte", NULL); return; }
 		c.format++;                                  // VertexFormat de los datos a RVertexFormat
 		const uint32_t end = c.offset + channel_bytes(c);
 		if (end > stride[c.stream]) stride[c.stream] = end;
@@ -143,7 +143,8 @@ void mesh_bounds(MuseMesh* m)
 	for (int i = 0; i < 3; i++) { (&m->bounds.m_Center.x)[i] = (lo[i] + hi[i]) * 0.5f; (&m->bounds.m_Extents.x)[i] = (hi[i] - lo[i]) * 0.5f; }
 }
 
-struct MeshData : MuseMesh { bool dynamic, created_dynamic; };
+struct MeshData : MuseMesh { bool dynamic, created_dynamic; MeshSkin skin; };
+const MeshSkin* mesh_skin(const MuseMesh* mesh) { const MeshData* m = (const MeshData*)mesh; return m->skin.weights && m->skin.bind && m->skin.vertices == m->vertex_count ? &m->skin : NULL; }
 void mesh_flush(MuseMesh* mesh)
 {
 	MeshData* m = (MeshData*)mesh;
@@ -179,6 +180,40 @@ RMesh muse_mesh_handle(MuseId id)
 	return m->handle;
 }
 
+// ---- Huesos: hasta cuatro por vértice, como los guarda Unity 2019 en los canales 12 (pesos) y 13 (índices)
+enum { CHANNEL_WEIGHT = 12, CHANNEL_JOINT = 13 };
+static void read_skin(MeshData* m, const RVertexChannel* serial, uint32_t channels, const uint8_t* data, uint32_t size, uint32_t vertices)
+{
+	if (channels <= CHANNEL_JOINT || (serial[CHANNEL_WEIGHT].dimension & 15) == 0 || (serial[CHANNEL_JOINT].dimension & 15) == 0 || m->vertices == NULL) return;
+	uint32_t stride[4] = { 0, 0, 0, 0 }, start[4], at = 0;
+	for (uint32_t i = 0; i < channels; i++)
+	{
+		RVertexChannel c = serial[i];
+		c.dimension &= 15;
+		c.format++;
+		if (c.dimension && c.offset + channel_bytes(c) > stride[c.stream & 3]) stride[c.stream & 3] = c.offset + channel_bytes(c);
+	}
+	for (int s = 0; s < 4; s++) { stride[s] = (stride[s] + 3) & ~3u; at = (at + 15) & ~15u; start[s] = at; at += stride[s] * vertices; }
+	if (at > size + 15) return;
+	RVertexChannel w = serial[CHANNEL_WEIGHT], j = serial[CHANNEL_JOINT];
+	w.dimension &= 15; w.format++;
+	j.dimension &= 15;                               // VertexAttributeFormat: 6 y 7 de 8 bits, 8 y 9 de 16, 10 y 11 de 32
+	if (w.format > RVERTEX_SNORM16 || j.format < 6) { muse_warn_once("malla: pesos de hueso en un formato sin soporte", NULL); return; }
+	m->skin.vertices = vertices;
+	m->skin.weights = (float*)muse_alloc(vertices * 16, MUSE_MEM_MESH);
+	m->skin.joints = (uint16_t*)muse_alloc(vertices * 8, MUSE_MEM_MESH);
+	for (uint32_t v = 0; v < vertices; v++)
+	{
+		const uint8_t* a = data + start[w.stream & 3] + v * stride[w.stream & 3] + w.offset;
+		const uint8_t* b = data + start[j.stream & 3] + v * stride[j.stream & 3] + j.offset;
+		for (int i = 0; i < 4; i++)
+		{
+			m->skin.weights[v * 4 + i] = i < w.dimension ? component(a, w.format, i) : w.dimension == 1 && i == 0 ? 1 : 0;
+			m->skin.joints[v * 4 + i] = i >= j.dimension ? 0 : j.format < 8 ? b[i] : j.format < 10 ? ((const uint16_t*)b)[i] : (uint16_t)((const uint32_t*)b)[i];
+		}
+	}
+}
+
 // ---- Tipo
 static void read_packed(MuseReader* r, bool range) { muse_read_u32(r); if (range) read_skip(r, 8); read_skip_bytes(r); muse_read_u8(r); muse_read_align(r); }
 static bool read_mesh(MuseObject* o, MuseReader* r)
@@ -200,7 +235,17 @@ static bool read_mesh(MuseObject* o, MuseReader* r)
 	for (uint32_t n = muse_read_count(r, 16); n--; ) { read_skip_bytes(r); read_skip(r, 12); }
 	read_skip(r, muse_read_count(r, 4) * 4);
 	const uint32_t bones = muse_read_count(r, 64);
-	read_skip(r, bones * 64);
+	if (bones)
+	{
+		m->skin.bones = bones;
+		m->skin.bind = (MuseMatrix4x4*)muse_alloc(bones * sizeof(MuseMatrix4x4), MUSE_MEM_MESH);
+		for (uint32_t b = 0; b < bones; b++)
+		{
+			float e[16];                                 // en los datos va por filas
+			muse_read_floats(r, e, 16);
+			for (int i = 0; i < 16; i++) (&m->skin.bind[b].m00)[(i & 3) * 4 + (i >> 2)] = e[i];
+		}
+	}
 	read_skip(r, muse_read_count(r, 4) * 4);
 	muse_read_u32(r);
 	read_skip(r, muse_read_count(r, 24) * 24);
@@ -237,6 +282,7 @@ static bool read_mesh(MuseObject* o, MuseReader* r)
 	if (compression || blend) muse_warn_once("malla: comprimida o con mezclas de forma, sin soporte", NULL);
 
 	mesh_interleave(m, serial, channels, data, vertex_bytes, vertices);
+	if (bones) read_skin(m, serial, channels, data, vertex_bytes, vertices);
 	const uint32_t size = wide ? 4 : 2;
 	m->index_count = index_bytes / size;
 	m->indices = m->index_count ? (uint16_t*)muse_alloc(m->index_count * 2, MUSE_MEM_MESH) : NULL;
@@ -263,10 +309,31 @@ static void clone_mesh(MuseObject* to, const MuseObject* from, const MuseRemap*)
 	m->index_count = s->index_count;
 	if (s->indices) { m->indices = (uint16_t*)muse_alloc(s->index_count * 2, MUSE_MEM_MESH); memcpy(m->indices, s->indices, s->index_count * 2); }
 	for (uint32_t i = 0; i < s->submeshes.count; i++) m->submeshes.push(s->submeshes[i], MUSE_MEM_MESH);
+	if (s->skin.bind)
+	{
+		m->skin.bones = s->skin.bones;
+		m->skin.bind = (MuseMatrix4x4*)muse_alloc(s->skin.bones * sizeof(MuseMatrix4x4), MUSE_MEM_MESH);
+		memcpy((void*)m->skin.bind, s->skin.bind, s->skin.bones * sizeof(MuseMatrix4x4));
+	}
+	if (s->skin.weights)
+	{
+		const uint32_t n = m->skin.vertices = s->skin.vertices;
+		m->skin.weights = (float*)muse_alloc(n * 16, MUSE_MEM_MESH);
+		memcpy(m->skin.weights, s->skin.weights, n * 16);
+		m->skin.joints = (uint16_t*)muse_alloc(n * 8, MUSE_MEM_MESH);
+		memcpy(m->skin.joints, s->skin.joints, n * 8);
+	}
 	m->bounds = s->bounds;
 	m->readable = s->readable;
 	m->dynamic = true;
 	m->dirty = true;
+}
+static void drop_skin(MeshSkin& skin)
+{
+	muse_free(skin.bind);
+	muse_free(skin.weights);
+	muse_free(skin.joints);
+	memset(&skin, 0, sizeof(skin));
 }
 static void destruct_mesh(MuseObject* o)
 {
@@ -278,7 +345,16 @@ static void destruct_mesh(MuseObject* o)
 	m->vertices = NULL;
 	m->indices = NULL;
 	m->submeshes.clear();
+	drop_skin(((MeshData*)m)->skin);
 }
+MuseMesh* mesh_private(const MuseMesh* from)
+{
+	MeshData* m = (MeshData*)muse_alloc(sizeof(MeshData), MUSE_MEM_MESH);
+	clone_mesh(m, from, NULL);
+	drop_skin(m->skin);                              // los pesos se leen de la original: la copia solo guarda la postura
+	return m;
+}
+void mesh_private_free(MuseMesh* mesh) { if (mesh) { destruct_mesh(mesh); muse_free(mesh); } }
 static MuseTypeInfo type_mesh = { MUSE_CLASS_Mesh, "Mesh", NULL, sizeof(MeshData), MUSE_TYPE_ASSET, "UnityEngine.CoreModule", "UnityEngine", 0xdadae66d8a422dc7ull, NULL, read_mesh, NULL, clone_mesh, NULL, NULL, destruct_mesh };
 void mesh_types() { type_add(&type_mesh, MUSE_CLASS_Object); }
 

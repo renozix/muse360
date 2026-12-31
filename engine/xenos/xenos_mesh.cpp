@@ -114,7 +114,7 @@ static u32 round4(u32 v) { return (v + 3) & ~3u; }
 RMesh render_mesh_create(int dynamic) { const RMesh h = meshes.create(); Mesh* m = meshes.get(h); if (m) m->dynamic = dynamic != 0; return h; }
 int render_mesh_set(RMesh h, const RMeshData* d)
 {
-	Mesh* m = meshes.get(h); if (!m || !d->stride || d->stride % 4) return 0;
+	Mesh* m = meshes.get(h); if (!m || (!d->stride && d->vertex_count) || d->stride % 4) return 0;      // vacía y sin disposición es válida: la parte de un esqueleto que ahora no enseña nada
 	for (u32 i = 0; i < RCHANNEL_COUNT; i++) if (d->channels[i].format && d->channels[i].stream) { XLOG("xenos: malla con varios flujos de vértices"); return 0; }
 	const u32 vb = d->stride * d->vertex_count, ib = d->index_count * 2; u8* v = (u8*)malloc(vb + 4); u16* i = (u16*)malloc(round4(ib) + 4);
 	if (!v || !i || !m->parts.assign(d->submeshes, d->submesh_count)) { free(v); free(i); return 0; }

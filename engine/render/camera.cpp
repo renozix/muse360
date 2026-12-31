@@ -187,34 +187,54 @@ static bool sky_draw(CameraData* c, MuseId material)
 	return true;
 }
 
-void cameras_sync()
+static bool camera_send(CameraData* c, bool enabled)
 {
 	const RenderSettingsData* settings = render_settings();
+	if (muse_camera_handle(c->id) == 0) return false;
+	view_update(c);
+	RCameraState s = c->state;
+	s.enabled = enabled;
+	s.target = muse_texture_handle(c->target);
+	s.owner = (const void*)(intptr_t)c->id;
+	s.depth_texture = c->depth_mode != 0;
+	if (c->custom_projection || c->custom_aspect)
+	{
+		MuseMatrix4x4 p;
+		projection_of(c, &p);
+		s.custom_projection = 1;
+		memcpy(&s.projection, &p, sizeof(p));
+	}
+	if (s.enabled && s.clear_flags == RCLEAR_SKYBOX && !(settings && sky_draw(c, settings->skybox))) s.clear_flags = RCLEAR_COLOR;
+	if (memcmp(&s, &c->sent, sizeof(s)) != 0) { render_camera_set(c->handle, &s); c->sent = s; }
+	MuseId effects[CAMERA_EFFECTS];
+	const bool effect = c->game_object && camera_effects(c->game_object, effects) != 0;
+	if (effect != c->sent_effect) render_camera_image_effect(c->handle, c->sent_effect = effect);
+	c->dirty = false;
+	return true;
+}
+void cameras_sync()
+{
 	for (uint32_t i = active_cameras.count; i-- > 0; )
 	{
 		CameraData* c = camera_at(i);
 		if (c == NULL) { active_cameras.remove(i); continue; }
-		if (muse_camera_handle(c->id) == 0) continue;
-		view_update(c);
-		RCameraState s = c->state;
-		s.enabled = c->target_display == 0;          // no hay segunda pantalla
-		s.target = muse_texture_handle(c->target);
-		s.owner = (const void*)(intptr_t)c->id;
-		s.depth_texture = c->depth_mode != 0;
-		if (c->custom_projection || c->custom_aspect)
-		{
-			MuseMatrix4x4 p;
-			projection_of(c, &p);
-			s.custom_projection = 1;
-			memcpy(&s.projection, &p, sizeof(p));
-		}
-		if (s.enabled && s.clear_flags == RCLEAR_SKYBOX && !(settings && sky_draw(c, settings->skybox))) s.clear_flags = RCLEAR_COLOR;
-		if (memcmp(&s, &c->sent, sizeof(s)) != 0) { render_camera_set(c->handle, &s); c->sent = s; }
-		MuseId effects[CAMERA_EFFECTS];
-		const bool effect = c->game_object && camera_effects(c->game_object, effects) != 0;
-		if (effect != c->sent_effect) render_camera_image_effect(c->handle, c->sent_effect = effect);
-		c->dirty = false;
+		camera_send(c, c->target_display == 0);      // no hay segunda pantalla
 	}
+}
+// Camera.Render: una cámara ahora, encendida o no, con las demás piezas al día. Los lienzos salen como quedaron en el último fotograma.
+static void camera_render_now(CameraData* c)
+{
+	const MuseId id = c->id, before = camera_current;
+	drawing_open();
+	materials_refresh();
+	lights_sync();
+	sorting_groups_sync();
+	renderers_sync();
+	if (!camera_send(c, true)) return;
+	render_camera_render(c->handle);
+	camera_current = before;
+	c = muse_ref<CameraData>(id);
+	if (c && !(c->running && c->target_display == 0)) camera_send(c, false);
 }
 
 // ---- Tipo Camera
@@ -461,7 +481,7 @@ void lights_sync()
 	once = true;
 }
 
-// ---- Objetos que se leen enteros y no se usan: ComputeShader, FlareLayer, LightmapSettings, LightProbes
+// ---- Objetos que se leen enteros y no se usan: Avatar, ComputeShader, FlareLayer, LightmapSettings, LightProbes
 struct PlainData : MuseBehaviour {};
 static bool read_plain(MuseObject* o, MuseReader* r)
 {
@@ -484,13 +504,14 @@ static MuseTypeInfo type_settings = { MUSE_CLASS_RenderSettings, "RenderSettings
 static MuseTypeInfo type_lightmaps = { MUSE_CLASS_LightmapSettings, "LightmapSettings", NULL, sizeof(PlainData), MUSE_TYPE_SETTINGS, CORE, 0xf332be2f94970c41ull, NULL, read_plain, NULL, NULL, NULL, NULL, NULL };
 static MuseTypeInfo type_probes = { MUSE_CLASS_LightProbes, "LightProbes", NULL, sizeof(PlainData), MUSE_TYPE_ASSET, CORE, 0x5eb793ae6e426f57ull, NULL, read_plain, NULL, NULL, NULL, NULL, NULL };
 static MuseTypeInfo type_compute = { MUSE_CLASS_ComputeShader, "ComputeShader", NULL, sizeof(PlainData), MUSE_TYPE_ASSET, CORE, 0x5ee9e8a04c4fa20aull, NULL, read_plain, NULL, NULL, NULL, NULL, NULL };
+static MuseTypeInfo type_avatar = { CLASS_Avatar, "Avatar", NULL, sizeof(PlainData), MUSE_TYPE_ASSET, "UnityEngine.AnimationModule", "UnityEngine", 0xe8e5a98a1929c31cull, NULL, read_plain, NULL, NULL, NULL, NULL, NULL };
 static MuseTypeInfo type_flares = { MUSE_CLASS_FlareLayer, "FlareLayer", NULL, sizeof(PlainData), BEHAVIOUR, CORE, 0xc83b93910f490b73ull, NULL, read_plain, NULL, NULL, NULL, NULL, NULL };
 void camera_types()
 {
 	type_add(&type_camera, MUSE_CLASS_Behaviour);
 	type_add(&type_light, MUSE_CLASS_Behaviour);
 	type_add(&type_flares, MUSE_CLASS_Behaviour);
-	MuseTypeInfo* rest[] = { &type_settings, &type_lightmaps, &type_probes, &type_compute };
+	MuseTypeInfo* rest[] = { &type_settings, &type_lightmaps, &type_probes, &type_compute, &type_avatar };
 	for (MuseTypeInfo* t : rest) type_add(t, MUSE_CLASS_Object);
 }
 
@@ -503,6 +524,9 @@ float muse_Camera_get_depth(Il2CppObject* self) { return self_camera(self)->stat
 float muse_Camera_get_aspect(Il2CppObject* self) { return aspect_of(self_camera(self)); }
 void muse_Camera_set_aspect(Il2CppObject* self, float value) { CameraData* c = self_camera(self); c->custom_aspect = true; c->aspect = value; }
 bool muse_Camera_get_orthographic(Il2CppObject* self) { return self_camera(self)->state.orthographic; }
+void muse_Camera_set_orthographic(Il2CppObject* self, bool value) { self_camera(self)->state.orthographic = value; }
+void muse_Camera_set_allowHDR(Il2CppObject* self, bool value) { self_camera(self)->state.allow_hdr = value; }
+void muse_Camera_Render(Il2CppObject* self) { camera_render_now(self_camera(self)); }
 bool muse_Camera_get_allowHDR(Il2CppObject* self) { return self_camera(self)->state.allow_hdr; }
 bool muse_Camera_get_allowMSAA(Il2CppObject* self) { return self_camera(self)->state.allow_msaa; }
 bool muse_Camera_get_allowDynamicResolution(Il2CppObject* self) { return self_camera(self)->dynamic_resolution; }
@@ -589,6 +613,28 @@ void muse_Camera_WorldToScreenPoint_Injected(Il2CppObject* self, MuseVector3* po
 	ret->x = r.m_XMin + (o[0] * w + 1) * 0.5f * r.m_Width;
 	ret->y = r.m_YMin + (o[1] * w + 1) * 0.5f * r.m_Height;
 	ret->z = -v[2];
+}
+// Los de la ventana de la cámara, de 0 a 1, pasan por los de la pantalla.
+void muse_Camera_ViewportToWorldPoint_Injected(Il2CppObject* self, MuseVector3* position, int32_t eye, MuseVector3* ret)
+{
+	MuseRect r;
+	pixel_rect(self_camera(self), &r);
+	MuseVector3 p = { r.m_XMin + position->x * r.m_Width, r.m_YMin + position->y * r.m_Height, position->z };
+	muse_Camera_ScreenToWorldPoint_Injected(self, &p, eye, ret);
+}
+void muse_Camera_WorldToViewportPoint_Injected(Il2CppObject* self, MuseVector3* position, int32_t eye, MuseVector3* ret)
+{
+	MuseVector3 p;
+	muse_Camera_WorldToScreenPoint_Injected(self, position, eye, &p);
+	muse_Camera_ScreenToViewportPoint_Injected(self, &p, ret);
+}
+void muse_Camera_ViewportPointToRay_Injected(Il2CppObject* self, MuseVector2* pos, int32_t, MuseRay* ret)
+{
+	CameraData* c = self_camera(self);
+	MuseRect r;
+	pixel_rect(c, &r);
+	const MuseVector2 p = { r.m_XMin + pos->x * r.m_Width, r.m_YMin + pos->y * r.m_Height };
+	muse_camera_screen_ray(c, &p, ret);
 }
 int32_t muse_Camera_GetAllCamerasCount() { return active_cameras.count; }
 int32_t muse_Camera_GetAllCamerasImpl(Il2CppArray* cam)

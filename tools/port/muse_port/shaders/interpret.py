@@ -32,11 +32,19 @@ def guarded(function, otherwise):
     return run
 
 
-UNARY = {"mov": lambda x: x, "frc": lambda x: x - math.floor(x), "round_ni": math.floor, "round_pi": math.ceil, "round_z": math.trunc,
-         "round_ne": lambda x: math.floor(x + 0.5),   # la diferencia en los empates es deliberada: translate hace lo mismo
+def same(x):
+    """Redondear un infinito o un NaN lo deja como está."""
+    return x
+
+
+# frc, sincos y los redondeos aceptan cualquier decimal en Direct3D 11; las funciones de Python lanzan ante los infinitos.
+UNARY = {"mov": lambda x: x, "frc": guarded(lambda x: x - math.floor(x), lambda x: math.nan), "round_ni": guarded(math.floor, same),
+         "round_pi": guarded(math.ceil, same), "round_z": guarded(math.trunc, same),
+         "round_ne": guarded(lambda x: math.floor(x + 0.5), same),   # la diferencia en los empates es deliberada: translate hace lo mismo
          "sqrt": guarded(math.sqrt, lambda x: math.nan), "rsq": guarded(lambda x: 1 / math.sqrt(x), lambda x: math.inf if x == 0 else math.nan),
          "exp": guarded(lambda x: 2.0 ** x, lambda x: math.inf), "log": guarded(math.log2, lambda x: -math.inf if x == 0 else math.nan),
          "deriv_rtx": lambda x: 0.0, "deriv_rty": lambda x: 0.0}
+SINE, COSINE = guarded(math.sin, lambda x: math.nan), guarded(math.cos, lambda x: math.nan)
 BINARY = {"add": lambda a, b: a + b, "mul": lambda a, b: a * b, "div": divide, "min": min, "max": max}
 COMPARE = {"lt": lambda a, b: a < b, "ge": lambda a, b: a >= b, "eq": lambda a, b: a == b, "ne": lambda a, b: a != b}
 COMPARE_INTEGERS = {"ilt": COMPARE["lt"], "ige": COMPARE["ge"], "ieq": COMPARE["eq"], "ine": COMPARE["ne"]}
@@ -59,6 +67,10 @@ def run(translator, inputs, constant, texture, shift=0.0):
         if operand.file == "cb":
             x = operand.index[1]
             return constant(operand.index[0], x[1] + as_integer(bits(x[0], 0)) if isinstance(x, tuple) else x, c)
+        if operand.file == "icb":
+            x = operand.index[0]
+            place = translator.registers.get(("icb", x[1] + as_integer(bits(x[0], 0)) if isinstance(x, tuple) else x))
+            return to_bits(translator.table[place][c]) if place is not None else 0
         return registers.get((operand.file, operand.index[0] if operand.index else 0, c), 0)
 
     def number(operand, k):
@@ -95,7 +107,7 @@ def run(translator, inputs, constant, texture, shift=0.0):
             return results(i, op[1], lambda c: integer(op[2], c) * integer(op[3], c), True)
         if n == "sincos":
             out = {}
-            for target, function in zip(op, (math.sin, math.cos)):
+            for target, function in zip(op, (SINE, COSINE)):
                 if target.file != "null":
                     out.update(results(i, target, lambda c: function(number(op[2], c)) + shift))
             return out

@@ -23,6 +23,10 @@ int32_t settings_antialiasing(int32_t set);              // -1 solo consulta
 // ---- Rutas: elige dónde se guarda la partida. Antes de la primera lectura de preferencias.
 void paths_open();
 
+// ---- Sistemas que C# añade con PlayerLoop.SetPlayerLoop
+void player_loop_before(int phase);
+void player_loop_after(int phase);
+
 void input_update();
 void input_event_frame();                                // aviso al sistema de entrada nuevo, si algún guion lo usa
 void input_cursor(MuseId texture, const MuseVector2* hot);   // imagen del puntero; 0 pone una flecha

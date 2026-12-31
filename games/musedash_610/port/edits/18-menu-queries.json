@@ -1,0 +1,216 @@
+{
+ "why": "Encender una pestaña evalúa las fórmulas de todas sus casillas, y cada una partía textos, buscaba miembros por su nombre, releía el JSON y pasaba por un intérprete. Se recuerda lo ya buscado y las fórmulas Find(a,b,clave) se resuelven directamente (shortcuts.h). Con cualquier otra cosa se sigue el camino de siempre.",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "DataManager_GetVariable",
+   "sha256": "c01b0ec696c91b21795982cac989e314fce552c0de27cf7994029bbc012e2c77",
+   "edits": [
+    {
+     "line": 12,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_fast::Lookup* known = muse_fast::lookup(NULL, L_0);",
+      "\t\tif (known != NULL && known->text != NULL) { V_0 = (String_t*)known->first; V_1 = (String_t*)known->second; }",
+      "\t\telse",
+      "\t\t{",
+      ""
+     ]
+    },
+    {
+     "line": 27,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_fast::lookup_keep(known, NULL, L_0, V_0, V_1);",
+      "\t\t}",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Formula_Evaluate",
+   "sha256": "a38cb2ee9bce3b939cf748ce0ddd1665bed6a7e248b51824970c16adac491c0f",
+   "edits": [
+    {
+     "line": 26,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\tRuntimeObject* known[2] = { NULL, NULL };",
+      "\tint32_t known_count = 0;",
+      "\tif (__this->get_m_Data_2() == NULL && __this->get_m_Params_1() != NULL && @{80:17}(__this->get_m_Params_1(), /*hidden argument*/@{80:108}) == 2)",
+      "\t{",
+      "\t\tString_t* key = muse_fast::find_key(__this->get_m_Expression_0());",
+      "\t\tif (key != NULL)",
+      "\t\t{",
+      "\t\t\tfor (; known_count < 2; known_count++)",
+      "\t\t\t{",
+      "\t\t\t\tRuntimeObject* param = @{106:24}(__this->get_m_Params_1(), known_count, /*hidden argument*/@{106:120});",
+      "\t\t\t\tNullCheck(param);",
+      "\t\t\t\tknown[known_count] = InterfaceFuncInvoker0< RuntimeObject * >::Invoke(0, @{108:158}, param);",
+      "\t\t\t}",
+      "\t\t\tRuntimeObject* element = NULL;",
+      "\t\t\tconst int place = muse_fast::find_item(known[0], known[1], &element);",
+      "\t\t\tif (place == 0) return NULL;",
+      "\t\t\tif (place > 0)",
+      "\t\t\t{",
+      "\t\t\t\tstatic bool ready;",
+      "\t\t\t\tif (!ready) { il2cpp_codegen_initialize_method (@{Formula_ListFunction_m}_MetadataUsageId); ready = true; }",
+      "\t\t\t\ttry",
+      "\t\t\t\t{",
+      "\t\t\t\t\tIL2CPP_RUNTIME_CLASS_INIT(@{Formula_t}_il2cpp_TypeInfo_var);",
+      "\t\t\t\t\t@{136:2} * fields = @{Formula_GetIDataFields_m}(element, NULL);",
+      "\t\t\t\t\tif (fields == NULL) return NULL;",
+      "\t\t\t\t\tRuntimeObject* variable = @{Data_get_fields:80:25}(fields, key, @{Data_get_fields:80:120});",
+      "\t\t\t\t\treturn variable == NULL ? NULL : InterfaceFuncInvoker0< RuntimeObject * >::Invoke(0, @{108:158}, variable);",
+      "\t\t\t\t}",
+      "\t\t\t\tcatch (Il2CppExceptionWrapper&) { return NULL; }",
+      "\t\t\t}",
+      "\t\t}",
+      "\t}",
+      ""
+     ]
+    },
+    {
+     "line": 108,
+     "column": 24,
+     "cut": 0,
+     "put": [
+      " L_21 < known_count ? known[L_21] :"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Reflecter_GetValue",
+   "sha256": "5dd7c33c5a6dd4ed7067c08b1ff9f6e649f3bb72c3504f5737b521e25fa15d56",
+   "edits": [
+    {
+     "line": 51,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_fast::Lookup* known = muse_fast::lookup(__this->get_m_Type_2(), L_3);",
+      "\t\tif (known != NULL && known->text != NULL) V_2 = (@{10:1}*)known->first;",
+      "\t\telse",
+      "\t\t{",
+      ""
+     ]
+    },
+    {
+     "line": 75,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tmuse_fast::lookup_keep(known, L_14, L_3, L_16, NULL);",
+      "\t\t}",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "U3CU3Ec_U3CKeysU3Eb__6_0",
+   "sha256": "49a7d908d5a71767e0d02a90d61003d12d9714c0b2b8530735c72fa05be6f07a",
+   "edits": [
+    {
+     "line": 3,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (muse_fast::is_class(___t0, \"JProperty\")) return @{8:18}((@{6:2}*)___t0, NULL);",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "StringUtils_LastAfter",
+   "sha256": "3d2b4340fa094a5b428497a4cfc35d3e1683e8be231ea98c1241fd0b74722ce8",
+   "edits": [
+    {
+     "line": 9,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (___str0 != NULL) return muse_fast::last_after(___str0, ___split1);",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "StringUtils_LastAfter",
+   "sha256": "359cbade7187a6e29e5eb01de4bc65136b92a98b8dc48368b54d96ea1156c5fa",
+   "edits": [
+    {
+     "line": 9,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (___str0 != NULL) return muse_fast::last_after(___str0, ___split1);",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "U3CU3Ec_U3CKeysU3Eb__7_0",
+   "sha256": "d58b5d503dfbf2ec1955d8267a4dd01f8a7a823c7cbf0c67d215ca7e2eb212b4",
+   "edits": [
+    {
+     "line": 3,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (muse_fast::is_class(___t0, \"JProperty\")) return @{8:18}((@{6:2}*)___t0, NULL);",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ConfigManager_GetConfigToken",
+   "sha256": "14f14cbd50c8a2e37245034b001b5b585c739f3d4adb63e9a8806700e2fb0657",
+   "edits": [
+    {
+     "line": 58,
+     "column": 3,
+     "cut": 0,
+     "put": [
+      "const bool has = ___key2 != NULL && muse_fast::is_class(L_8, \"JObject\"); "
+     ]
+    },
+    {
+     "line": 58,
+     "column": 59,
+     "cut": 0,
+     "put": [
+      " has ? NULL :"
+     ]
+    },
+    {
+     "line": 60,
+     "column": 3,
+     "cut": 19,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 61,
+     "column": 14,
+     "cut": 0,
+     "put": [
+      " has ? VirtFuncInvoker1< @{0:35} *, RuntimeObject * >::Invoke(17, L_8, L_10) != NULL :"
+     ]
+    }
+   ]
+  }
+ ]
+}

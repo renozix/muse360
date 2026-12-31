@@ -94,6 +94,8 @@ void render_dynamic_end(RRenderer h, uint32_t vertices, uint32_t indices)
 	const u32 vb = vertices * sizeof(RDynamicVertex), ib = (indices * 2 + 3) & ~3u; volatile u32* v = ring_alloc(vb, &r->address); volatile u32* i = ring_alloc(ib, &r->index_address); if (!v || !i) return;
 	gpu_copy(v, r->staging, vb); gpu_copy(i, r->staging + r->room_vertices * sizeof(RDynamicVertex), ib); r->vertex_count = vertices; r->index_count = indices; r->dynamic_frame = frame.number;
 }
+// Una geometría dinámica no usa nada más de su RSpriteState: comparte el campo para compartir también el estado de plantilla.
+void render_dynamic_mask(RRenderer h, int interaction) { Renderer* r = renderers.get(h); if (r) r->sprite.mask_interaction = interaction; }
 
 // ---- Sprites: vértices en el mundo con el color y el volteo ya puestos, para juntar los que comparten material y textura.
 u32 pack_color(float r, float g, float b, float a)
@@ -174,7 +176,7 @@ static void entries_sort(Vec<Entry>& e, const Lens& lens)
 		for (u32 i = 0; i < e.count; i++) {
 			const Group* g = group_find(e[i].group); if (!g || g->depth != d) continue;
 			if (g->id != last) { last = g->id; rank = 0; }
-			e[i].inner = rank++; e[i].key = render_sort_key(3000, g->layer_value, g->order, 0, lens_distance(lens, g->position), 0, 0); e[i].key.tie = 0xFFF00000u | (g->id & 0xFFFFF); e[i].group = g->parent;
+			e[i].inner = rank++; e[i].key = render_sort_key(3000, g->layer_value, g->order, 0, lens_distance(lens, g->position), 0, 0); e[i].key.plain = 1; e[i].key.tie = 0xFFF00000u | (g->id & 0xFFFFF); e[i].group = g->parent;
 		}
 	}
 	for (u32 i = 0; i < e.count; i++) e[i].group = 0;
@@ -185,6 +187,14 @@ static bool box_outside(const float (*planes)[4], const RBounds& b)
 {
 	for (int i = 0; i < 6; i++) { const float* p = planes[i]; const float r = fabsf(p[0]) * b.extents[0] + fabsf(p[1]) * b.extents[1] + fabsf(p[2]) * b.extents[2]; if (p[0] * b.center[0] + p[1] * b.center[1] + p[2] * b.center[2] + p[3] + r < 0.0f) return true; }
 	return false;
+}
+
+// El sombreador de serie de los sprites es el que llevan los fondos y las piezas de decorado. Los datos ponen un fondo así en el mismo
+// plano, capa y orden que el esqueleto que va encima, y detrás de él en la jerarquía: solo se ve lo que se espera si el sprite va antes.
+static bool sprite_plain(RMaterial h)
+{
+	static RNameId name; if (!name) name = render_name_id("Sprites/Default");
+	const Material* m = material_get(h); const Shader* s = m ? shader_get(m->shader) : NULL; return s && s->name == name;
 }
 
 static void entries_gather(Vec<Entry>& out, RCamera camera, const RCameraState& s, const Lens& lens, const RMatrix& clip)
@@ -199,7 +209,7 @@ static void entries_gather(Vec<Entry>& out, RCamera camera, const RCameraState& 
 			if (r->stale) sprite_bake(r);
 			if (!r->baked.count || !r->indices.count || (r->baked[0].color & 255) == 0) { r->seen = frame.number; continue; }
 			if (r->sprite.mask_interaction) masked = true;
-			e.kind = ENTRY_SPRITE; e.material = r->materials.count && r->materials[0] ? r->materials[0] : material_default(false); e.key = render_sort_key(render_material_queue(e.material), r->layer_value, r->order, 0, distance, e.material, arrival); out.push(e);
+			e.kind = ENTRY_SPRITE; e.material = r->materials.count && r->materials[0] ? r->materials[0] : material_default(false); e.key = render_sort_key(render_material_queue(e.material), r->layer_value, r->order, 0, distance, e.material, arrival); if (sprite_plain(e.material)) e.key.plain = 0; out.push(e);
 		} else if (r->kind == RRENDERER_SPRITE_MASK) {
 			// Abre antes que nada, o justo detrás del orden de atrás; cierra justo detrás del de delante.
 			e.material = 0; e.kind = ENTRY_MASK_OPEN; memset(&e.key, 0, sizeof e.key); e.key.major = 0x80000000u; const RSpriteMaskState& m = r->mask;
@@ -208,6 +218,7 @@ static void entries_gather(Vec<Entry>& out, RCamera camera, const RCameraState& 
 			out.push(e);
 		} else if (r->kind == RRENDERER_DYNAMIC) {
 			if (r->dynamic_frame != frame.number || !r->index_count) continue;
+			if (r->sprite.mask_interaction) masked = true;
 			e.kind = ENTRY_DYNAMIC; e.material = r->materials.count && r->materials[0] ? r->materials[0] : material_default(false); e.key = render_sort_key(render_material_queue(e.material), r->layer_value, r->order, 0, distance, e.material, arrival); out.push(e);
 		} else {
 			const Mesh* m = mesh_get(r->mesh); e.kind = ENTRY_MESH; if (!m) continue;
@@ -253,6 +264,7 @@ static bool batch_fits(const Entry& e)
 	return batch.count < 512 && batch.items[0]->material == e.material && a->sprite.texture == b->sprite.texture && a->sprite.alpha_texture == b->sprite.alpha_texture && a->sprite.mask_interaction == b->sprite.mask_interaction && a->block.empty() && b->block.empty() &&
 		batch.vertices + b->baked.count <= 65535 && batch.indices + b->indices.count <= 65532;
 }
+enum { PASS_CAMERA = -1, PASS_EVERY = -2 };             // los pases que tocan a una cámara, o todos los que se pueden dibujar
 static bool part_draw(Renderer* r, RMaterial material, u32 part, int pass, u32 state);
 // Un sombreador propio del juego puede leer la posición del vértice sin transformar: el de la estela de las notas largas borra
 // con ella lo ya recorrido. En Unity esos sprites llevan material propio y no se juntan, así que conservan su espacio. Aquí se
@@ -301,10 +313,10 @@ static bool part_draw(Renderer* r, RMaterial material, u32 part, int pass, u32 s
 	if (r->kind == RRENDERER_SPRITE) { draw_value(DRAW_RENDERER_COLOR, r->sprite.color, 4); const float flip[4] = { r->sprite.flip_x ? -1.0f : 1.0f, r->sprite.flip_y ? -1.0f : 1.0f, 1, 1 }; draw_value(DRAW_FLIP, flip, 4); draw_textures(r->sprite.texture, r->sprite.alpha_texture); }
 	if (r->kind == RRENDERER_SPRITE_MASK) draw_textures(r->mask.texture, 0);
 	const Sheet* own = part < r->part_blocks.count && !r->part_blocks[part].empty() ? &r->part_blocks[part] : r->block.empty() ? NULL : &r->block; draw_state.block = own;
-	if (pass >= 0) draw_geometry(material, (u32)pass, 0, state, g); else draw_material(material, 0, state, &g, 1);
+	if (pass >= 0) draw_geometry(material, (u32)pass, 0, state, g); else draw_material(material, 0, state, &g, 1, pass == PASS_EVERY);
 	draw_state.block = NULL; draw_textures(0, 0); return true;
 }
-bool renderer_draw(RRenderer h, RMaterial material, int submesh, int pass) { Renderer* r = renderers.get(h); return r && part_draw(r, material ? material : r->materials.count ? r->materials[0] : material_default(false), submesh > 0 ? (u32)submesh : 0, pass, r->kind == RRENDERER_SPRITE ? sprite_state(r) : 0); }
+bool renderer_draw(RRenderer h, RMaterial material, int submesh, int pass) { Renderer* r = renderers.get(h); return r && part_draw(r, material ? material : r->materials.count ? r->materials[0] : material_default(false), submesh > 0 ? (u32)submesh : 0, pass < 0 ? (int)PASS_EVERY : pass, r->kind == RRENDERER_SPRITE ? sprite_state(r) : 0); }
 
 static void entry_draw(const Entry& e)
 {
@@ -316,7 +328,7 @@ static void entry_draw(const Entry& e)
 		const Queued& q = queued[e.index]; Geometry g; if (!mesh_geometry(mesh_get(q.mesh), q.submesh < 0 ? 0 : q.submesh, &g)) return;
 		draw_values_reset(); draw_object(&q.matrix); draw_state.block = q.block.empty() ? NULL : &q.block; draw_material(q.material, 0, 0, &g, 1); draw_state.block = NULL;
 	} else if (e.kind == ENTRY_MASK_OPEN || e.kind == ENTRY_MASK_CLOSE) part_draw(e.renderer, mask_material(), 0, 0, e.kind == ENTRY_MASK_OPEN ? STATE_MASK_OPEN : STATE_MASK_CLOSE);
-	else part_draw(e.renderer, e.material, e.part, -1, 0);
+	else part_draw(e.renderer, e.material, e.part, -1, e.kind == ENTRY_DYNAMIC ? sprite_state(e.renderer) : 0);
 }
 
 // ---- Una cámara. Los índices son los de CameraEvent; los de rutas que no hay (aplazada, sombras) no llegan nunca.

@@ -236,6 +236,20 @@ bool muse_AudioClip_SetData(Il2CppObject* clip, Il2CppArray* data, int32_t frame
 		}
 	return true;
 }
+bool muse_AudioClip_GetData(Il2CppObject* clip, Il2CppArray* data, int32_t frames, int32_t from)
+{
+	AudioClip* c = self_clip(clip);
+	const ClipData* d = c->data;
+	if (d == NULL || data == NULL || from < 0 || frames < 0) return false;
+	if (d->kind != CLIP_WHOLE) { muse_warn_once("AudioClip.GetData: el clip se descodifica mientras suena", NULL); return false; }
+	const uint32_t channels = d->channels, length = (uint32_t)il2cpp_array_length(data);
+	const uint32_t n = (uint32_t)frames < length / channels ? (uint32_t)frames : length / channels;
+	float* out = muse_items<float>(data);
+	for (uint32_t i = 0; i < n * channels; i++) out[i] = d->pcm_frames ? d->pcm[((uint32_t)from * channels + i) % (d->pcm_frames * channels)] * (1 / 32768.0f) : 0;
+	return true;
+}
+// Los clips quedan listos al cargarse; solo falta algo en el que no cupo entonces.
+bool muse_AudioClip_LoadAudioData(Il2CppObject* self) { AudioClip* c = self_clip(self); clip_retry(c); return c->data != NULL; }
 Il2CppString* muse_AudioClip_GetName(Il2CppObject* self) { return muse_string_new(muse_object_name(self_clip(self))); }
 int32_t muse_AudioClip_get_channels(Il2CppObject* self) { return self_clip(self)->channels; }
 int32_t muse_AudioClip_get_frequency(Il2CppObject* self) { return self_clip(self)->frequency; }

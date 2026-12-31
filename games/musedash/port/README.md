@@ -1,5 +1,7 @@
 # Muse Dash: lo que usan las herramientas del port
 
+Versión de diciembre de 2021. Para la 6.10, [`games/musedash_610/port/`](../../musedash_610/port).
+
 | Archivo | Contenido |
 |---|---|
 | `game.json` | versión del juego y de Unity, y otros datos fijos |

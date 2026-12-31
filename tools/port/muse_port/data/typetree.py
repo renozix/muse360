@@ -10,6 +10,10 @@ from ..errors import need
 from .unity import ALIGN, MONO_BEHAVIOUR
 
 PADS_INSIDE = 0x8000            # marca de un nodo que tiene debajo otro con ALIGN
+REFERENCE, REGISTRY = "managedReference", "ManagedReferencesRegistry"           # campo con [SerializeReference] y lista de sus objetos
+# Campos de paquetes públicos de Unity que solo se compilan en el editor. No están en los datos ni en los ensamblados, pero el hash los cuenta.
+EDITOR_FIELDS = {("Unity.InputSystem.dll", "UnityEngine.InputSystem", "InputSettings"): (
+    (1, "C", "iOSSettings", "m_iOSSettings"), (2, "C", "PrivacyDataUsage", "m_MotionUsage"), (3, "P", "UInt8", "m_Enabled"), (3, "S", "string", "m_Description"))}
 SIZES = {"UInt8": 1, "SInt8": 1, "UInt16": 2, "SInt16": 2, "int": 4, "unsigned int": 4, "SInt64": 8, "UInt64": 8, "float": 4, "double": 8}
 
 
@@ -43,9 +47,16 @@ def tree_hash(tree):
     return md4(_hashed(tree))
 
 
-def script_hash(tree, unity):
-    """El hash de un script cuenta además los campos de MonoBehaviour que solo existen en el editor."""
-    return md4(_hashed(engine_tree(MONO_BEHAVIOUR, unity, editor=True)) + _hashed(tree[len(engine_tree(MONO_BEHAVIOUR, unity)):]))
+def script_hash(tree, unity, name=None):
+    """El hash de un script cuenta además lo que solo existe en el editor: campos de MonoBehaviour, los de EDITOR_FIELDS y tangentMode,
+    un entero que cada punto de una curva lleva detrás de outSlope."""
+    base, own = len(engine_tree(MONO_BEHAVIOUR, unity)), []
+    for node in tree[base:] + script_tree(EDITOR_FIELDS.get(name, ()), unity)[base:]:
+        level, kind, label, size, *rest = node
+        own.append((level, kind, label, size + 4, *rest) if kind == "Keyframe" else node)
+        if kind == "float" and label == "outSlope":
+            own.append((level, "int", "tangentMode", 4, 0, 0, 1, 0))
+    return md4(_hashed(engine_tree(MONO_BEHAVIOUR, unity, editor=True)) + _hashed(own))
 
 
 # ---- Clases del motor
@@ -109,6 +120,9 @@ def _engine_struct(kind, name):
     if kind == "AnimationCurve":
         frame = _struct("Keyframe", "data", [*_floats(("time", "value", "inSlope", "outSlope")), _leaf("int", "weightedMode"), *_floats(("inWeight", "outWeight"))], 3)
         return _struct("AnimationCurve", name, [_array("vector", "m_Curve", frame, True), *(_leaf("int", "m_" + s) for s in ("PreInfinity", "PostInfinity", "RotationOrder"))], 2)
+    if kind == "Gradient":
+        return _struct("Gradient", name, [*(_engine_struct("Color", "key%d" % i) for i in range(8)), *(_leaf("UInt16", "%stime%d" % (c, i)) for c in "ca" for i in range(8)),
+                                          _leaf("int", "m_Mode"), _leaf("UInt8", "m_NumColorKeys"), _leaf("UInt8", "m_NumAlphaKeys", True)], 2)
     if kind == "GUIStyle":
         states = [_struct("GUIStyleState", "m_" + s, [_pptr("Texture2D", "m_Background"), _engine_struct("Color", "m_TextColor")])
                   for s in ("Normal", "Hover", "Active", "Focused", "OnNormal", "OnHover", "OnActive", "OnFocused")]
@@ -137,6 +151,8 @@ def _field(lines, i):
         tree = _engine_struct(kind, name)
     elif sort == "C":
         tree = _struct(kind, name, [c[2] for c in children])
+    elif sort == "R":
+        tree = REFERENCE, name, 4, 2, 1, 0, (_leaf("int", "id"),)
     else:
         need(sort == "A" and len(children) == 1, "campo que no se entiende:", name)
         item_sort, item_kind, item = children[0]
@@ -160,6 +176,11 @@ def script_tree(lines, unity):
         need(lines[i][0] == 1, "campos con niveles saltados")
         (_, _, tree), i = _field(lines, i)
         add(tree, 1)
+    if any(sort == "R" for _, sort, _, _ in lines):
+        # Los objetos van al final. El typetree solo describe uno; cuántos hay lo dicen los datos.
+        kind = _struct("ReferencedManagedType", "type", [_string(s) for s in ("class", "ns", "asm")])
+        one = _struct("ReferencedObject", "00000000", [kind, _struct("ReferencedObjectData", "data", ())])
+        add((REGISTRY, "references", -1, 4, 1, PADS_INSIDE, (_leaf("int", "version"), one)), 1)
     return tuple(out)
 
 

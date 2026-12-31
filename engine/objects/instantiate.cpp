@@ -126,7 +126,7 @@ MuseObject* muse_instantiate(MuseObject* source, MuseTransform* parent, bool wor
 	if (source == NULL || !(source->flags & MUSE_OBJECT_PUBLISHED)) return NULL;
 	MuseGameObject* root = source->type->class_id == MUSE_CLASS_GameObject ? (MuseGameObject*)source : is_component(source) ? ((MuseComponent*)source)->game_object : NULL;
 	if (root == NULL) return clone_asset(source);
-	if (root->transform == NULL || (parent != NULL && !alive(parent))) { muse_warn_once("Instantiate sin sitio donde poner la copia", NULL); return NULL; }
+	if (root->transform == NULL || (parent != NULL && !alive(parent))) { muse_warn_once(root->transform == NULL ? "Instantiate de un objeto sin Transform" : "Instantiate dentro de un objeto que se destruye", muse_object_name(root)); return NULL; }
 
 	Copy c;
 	const int32_t scene = parent ? parent->game_object->scene : muse_scene_active()->handle;
