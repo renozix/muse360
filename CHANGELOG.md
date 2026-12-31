@@ -2,6 +2,12 @@
 
 Todo lo que cambia para quien usa el proyecto. Las versiones siguen [SemVer](https://semver.org/lang/es/): mientras la primera cifra sea 0, un cambio incompatible sube la segunda.
 
+## 0.3.0 (2026-12-31)
+
+### Novedades
+
+- Admitir la versión 6.10 de Muse Dash ([#17](https://github.com/RenoZix/muse360/pull/17))
+
 ## 0.2.0 (2026-12-29)
 
 ### Novedades
