@@ -112,7 +112,7 @@ Tomadas al escribir el runtime de PC:
 
 Tomada el 2026-12-25, con la evidencia de `RESEARCH.md`, sección 13:
 
-- **Se parte de la compilación del juego de diciembre de 2021**, la última con Mono, con su código y sus datos juntos. El contenido posterior queda fuera.
+- **Se parte de la compilación del juego de diciembre de 2021**, la última con Mono para Windows, con su código y sus datos juntos. El contenido posterior queda fuera. Desde el 2026-12-30 se admite además la 6.10; ver el último punto de esta sección.
 - **IL a C++ con `il2cpp.exe` y C++ a PowerPC con el GCC de xsdk.** Se descartan el IL recuperado con Cpp2IL y la recompilación del binario x64.
 - **El motor nativo de Unity se escribe de nuevo**, a partir de la firma pública de cada llamada interna.
 - Nada de esa copia ni de su C++ entra en el repositorio.
@@ -130,6 +130,11 @@ Tomada el 2026-12-25, con la evidencia de `RESEARCH.md`, sección 13:
 - **El juego ya no pide iniciar sesión** (2026-12-25, `games/musedash/port/edits/`): se quitan la ventana de cuentas y el cartel que la anuncia. No se simula ninguna cuenta y las comprobaciones de sesión, compras y DLC quedan como estaban.
 - **El motor del port vive en este repositorio, en `engine/`** (2026-12-29). Lo de Muse Dash va en `games/musedash/`. Para reutilizar el motor basta con copiar su carpeta, que no depende de nada de fuera. Durante unas horas estuvo en un repositorio aparte, enlazado como submódulo: cada cambio pedía dos pull requests, y se deshizo. Los commits de ese intervalo (del pull request 11 al 13) no traen el motor.
 - **Las herramientas de conversión son públicas** (2026-12-29), en `tools/port/` lo general y en `games/musedash/port/` lo de este juego. Los cambios sobre código del juego o de Unity no lo citan: guardan la posición, la huella de lo que tenía que haber y solo el texto nuestro, y se detienen si la huella no coincide. Lo que depende del contenido (qué es de pago, qué paneles se apagan, en qué escena se empieza) se calcula en el equipo de cada uno. No se publica ningún resultado: ni C++ generado, ni datos, ni el programa compilado.
+- **Se admiten dos versiones del juego: la de 2021 y la 6.10** (2026-12-30). La 6.10 sale de la compilación para macOS, que sigue siendo de Mono ([RESEARCH.md](RESEARCH.md), sección 14). Se elige con `MUSE_VERSION`.
+  - **La predeterminada es la de 2021**, porque es la única que se ha jugado en una consola. Se revisará cuando la 6.10 pase esa prueba.
+  - **Cada versión tiene su carpeta**, `games/musedash/` y `games/musedash_610/`, con su código, sus ajustes y sus cambios. Las posiciones y las huellas de los cambios son de una compilación concreta, y las clases del juego que usa el código propio no son las mismas. A cambio, un arreglo que valga para las dos hay que hacerlo en las dos. El motor y las herramientas son comunes.
+  - Cada una lleva su identificador de título, `4D553336` y `4D553631`: con el mismo compartirían partida y la 6.10 reescribiría la de 2021.
+  - El contenido de pago sigue fuera en las dos, con la misma regla: ante la duda, una canción es de pago. En la 6.10 no se queda dentro ninguna carta de pago.
 
 ## 11. Decisiones abiertas
 

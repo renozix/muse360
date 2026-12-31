@@ -1,0 +1,23 @@
+{
+ "why": "La geometría de cada elemento de la interfaz pasaba por una malla compartida, canal a canal, y se volvía a leer de ella. Va directa al motor (shortcuts.h).",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "Graphic_DoMeshGeneration",
+   "sha256": "716bc58916c422d38822965c9f7d71f67a8852f470ba4e4449102466f7347dcd",
+   "edits": [
+    {
+     "line": 103,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (L_23 != NULL && muse_fast::send_mesh(@{106:68}(__this, /*hidden argument*/NULL), L_23)) return;",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

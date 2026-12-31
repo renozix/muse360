@@ -1,0 +1,65 @@
+{
+ "why": "El lector binario da la vuelta a los 16 bytes de un decimal en big-endian, pero la estructura son cuatro palabras y quedaban en orden inverso. Se cambian de sitio al leer y al escribir.",
+ "changes": [
+  {
+   "name": "BinaryDataReader_UNSAFE_Read_16_Decimal",
+   "sha256": "bfbbe3df2b4aa885c9567fba44d984f8866b8cf474b7df2b1621cd4fea4932c6",
+   "edits": [
+    {
+     "line": 255,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\t{ int32_t* w = (int32_t*)&V_5; int32_t t = w[0]; w[0] = w[3]; w[3] = t; t = w[1]; w[1] = w[2]; w[2] = t; } /* muse360: palabras del decimal */",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "BinaryDataWriter_UNSAFE_WriteToBuffer_16_Decimal",
+   "sha256": "8ad3dc72bcda391b319a6e89019cadc5643788b79442ea0cf5399a63400e9862",
+   "edits": [
+    {
+     "line": 112,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\t{ int32_t* w = (int32_t*)&___value0; int32_t t = w[0]; w[0] = w[3]; w[3] = t; t = w[1]; w[1] = w[2]; w[2] = t; } /* muse360: palabras del decimal */",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "BinaryDataReader_UNSAFE_Read_16_Decimal_inline",
+   "sha256": "7d6ee52985d82a5238900d7612deee3d9ae957c0d3db682f21b5c7576e851e64",
+   "edits": [
+    {
+     "line": 255,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\t{ int32_t* w = (int32_t*)&V_5; int32_t t = w[0]; w[0] = w[3]; w[3] = t; t = w[1]; w[1] = w[2]; w[2] = t; } /* muse360: palabras del decimal */",
+      ""
+     ]
+    }
+   ]
+  },
+  {
+   "name": "BinaryDataWriter_UNSAFE_WriteToBuffer_16_Decimal_inline",
+   "sha256": "5ed2f13cdb20f4de1bb30bd99d8a012fbd77a101a753d151b46dfd32d449954d",
+   "edits": [
+    {
+     "line": 112,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\t{ int32_t* w = (int32_t*)&___value0; int32_t t = w[0]; w[0] = w[3]; w[3] = t; t = w[1]; w[1] = w[2]; w[2] = t; } /* muse360: palabras del decimal */",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -38,8 +38,9 @@ class Edits(unittest.TestCase):
 
 class Flags(unittest.TestCase):
     def test_generated_code_sees_the_same_runtime(self):
-        """El C++ generado y libil2cpp comparten estructuras: las definiciones tienen que ser las mismas."""
-        defines = lambda name: {o for o in options(name) if o.startswith("-D")} - {"-DUSE_MUNMAP=1"}
+        """El C++ generado y libil2cpp comparten estructuras: las definiciones tienen que ser las mismas.
+        Las dos que se apartan solo cambian el interior del recolector."""
+        defines = lambda name: {o for o in options(name) if o.startswith("-D")} - {"-DUSE_MUNMAP=1", "-DJAVA_FINALIZATION=1"}
         self.assertEqual(defines("runtime.flags"), defines("generated.flags"))
 
     def test_only_known_placeholders(self):

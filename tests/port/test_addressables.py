@@ -77,9 +77,19 @@ class CatalogTest(unittest.TestCase):
 
     def test_settings(self):
         good = {"m_AddressablesVersion": "1.2.3", "m_IsLocalCatalogInBundle": False, "m_CatalogLocations": [{"m_InternalId": a.ROOT + "/catalog.json", "m_Dependencies": []}]}
-        a.check_settings(json.dumps(good), "1.2.3")
+        raw = json.dumps(good).encode()
+        self.assertEqual(a.convert_settings(raw, "1.2.3"), raw)
         for bad in ({"m_AddressablesVersion": "1.2.4"}, {"m_IsLocalCatalogInBundle": True}, {"m_CatalogLocations": []}):
-            self.assertRaises(PortError, a.check_settings, json.dumps({**good, **bad}), "1.2.3")
+            self.assertRaises(PortError, a.convert_settings, json.dumps({**good, **bad}).encode(), "1.2.3")
+
+    def test_settings_with_options(self):
+        extra, where = json_extra({"x": 1}), {"m_InternalId": a.ROOT + "/catalog.json", "m_Dependencies": []}
+        make = lambda b: json.dumps({"m_AddressablesVersion": "1.2.3", "m_IsLocalCatalogInBundle": False, "m_CatalogLocations": [{**where, "SerializedData": list(b)}]},
+                                    separators=(",", ":")).encode()
+        new = bytes(json.loads(a.convert_settings(make(extra), "1.2.3"))["m_CatalogLocations"][0]["SerializedData"])
+        self.assertEqual(a.value(new, 0, a.BIG), ("Options", {"x": 1}))
+        self.assertEqual([i for i in range(len(new)) if new[i] != extra[i]], [14, 17])
+        self.assertRaises(PortError, a.convert_settings, make(extra + b"\0"), "1.2.3")
 
 
 if __name__ == "__main__":

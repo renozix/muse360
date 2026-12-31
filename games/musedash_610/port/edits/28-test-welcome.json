@@ -1,0 +1,23 @@
+{
+ "why": "Una prueba puede elegir qué portada sale. El juego la escoge al azar entre las que el jugador tiene puestas, o por la fecha, y así no se puede repetir una captura. El número ya escogido pasa por una función del programa, que sin la opción de prueba devuelve el mismo. Solo cambia la que se dibuja en ese arranque: no se guarda ni da por conseguida ninguna.",
+ "include": [
+  "test_welcome.h"
+ ],
+ "changes": [
+  {
+   "name": "WelcomeSelect_PreWarm",
+   "sha256": "8bab5bed9c8489a930cc24fa56305aa8aef7f759310078fc9458c331e026d927",
+   "edits": [
+    {
+     "line": 140,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\t__this->set_m_WelcomeIndex_6(muse_test_welcome(__this->get_m_WelcomeIndex_6())); /* muse360: una prueba elige la portada */",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 # Muse Dash
 
-Lo que el port necesita solo para este juego. El motor general está en [`engine/`](../../engine) y su descripción, en [docs/ENGINE.md](../../docs/ENGINE.md).
+Lo que el port necesita solo para este juego, en su versión de diciembre de 2021. La 6.10 tiene su propia carpeta, [`games/musedash_610/`](../musedash_610). El motor general está en [`engine/`](../../engine) y su descripción, en [docs/ENGINE.md](../../docs/ENGINE.md).
 
 | Archivo | Contenido |
 |---|---|

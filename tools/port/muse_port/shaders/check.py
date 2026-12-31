@@ -20,13 +20,16 @@ import xdis.simulate as simulate  # noqa: E402
 import xdis.xenos_ucode as xenos_ucode  # noqa: E402
 
 from .interpret import run, to_bits  # noqa: E402
-from .translate import ALL, COORDINATES, Translator, as_float  # noqa: E402
+from .translate import ALL, COORDINATES, POSITION as SYSTEM_POSITION, Translator, as_float  # noqa: E402
 
 POSITION = int(xenos_ucode.ExportRegister.kVSPosition)
 TOLERANCE = 2e-3
 # Error que se da al seno y al coseno. Hay sombreadores que sacan ruido de sin(x) * 43758: si uno de estos errores ya cambia el
-# original tanto como la diferencia que se busca, ahí no hay nada que comparar.
+# original tanto como la diferencia que se busca, ahí no hay nada que comparar. Con un ruido que pasa por un recorte (clamp), unos pocos
+# errores pueden caer todos en el mismo lado: antes de dar un programa por malo se prueban más.
 SHIFTS = (1e-6, -1e-6, 1e-5, -1e-5, 1e-4, -1e-4)
+MORE_SHIFTS = tuple(k * 3.7e-6 for k in range(-30, 31) if k)
+ATTEMPTS = 10    # cuántos casos se prueban, como mucho, por cada uno que hay que comparar: los que no tienen un resultado definido no cuentan
 CUBE_FACES = (lambda s, t: (1.0, -t, -s), lambda s, t: (-1.0, -t, s), lambda s, t: (s, 1.0, t), lambda s, t: (s, -1.0, -t), lambda s, t: (s, -t, 1.0), lambda s, t: (-s, -t, -1.0))
 
 
@@ -55,16 +58,26 @@ class Case:
     """Las entradas al azar de una ejecución, vistas desde los dos lados."""
 
     def __init__(self, translator, needs, resources, integers, rnd, turn):
+        self.undefined = False      # el original leyó una textura en una coordenada que no es un número: no hay resultado que comparar
         self.translator, scale = translator, (1.0, 1.0, 4.0, 0.25)[turn % 4]
         self.constants = []
         for j in range(4 * max(len(translator.registers), 1)):
             x = float(rnd.choice([0, 1])) if j in integers else rnd.uniform(-1, 1) * scale if rnd.random() < 0.6 else rnd.uniform(0, 1)
             self.constants.append(simulate.single(x))
+        if translator.table:        # una constante que elige un puesto de la tabla no es negativa; entre -1 y 0, ftoi da 0 y la consola, -1
+            self.constants = [abs(x) for x in self.constants]
+        for register, fixed in translator.table.items():
+            self.constants[4 * register:4 * register + 4] = fixed
         self.integers = integers
         self.inputs = {e["register"]: [simulate.single(rnd.uniform(-1, 1) * scale if turn % 2 else rnd.uniform(0, 1)) for _ in range(4)] for e in translator.program["inputs"]}
         base = next((register for kind, group, binding, register in resources if (kind, group, binding) == ("uniform", 0, 0)), 0)
         self.slots = {register: binding for kind, _, binding, register in resources if kind == "sampler"}
         self.registers = {base + r: self.constants[4 * r:4 * r + 4] for r in range(len(translator.registers))}
+        # La posición del píxel (gl_FragCoord) es el valor absoluto del registro que sigue a los interpoladores más c255.
+        self.position = next((e["register"] for e in translator.program["inputs"] if translator.pixel and e["system"] == SYSTEM_POSITION), None)
+        if self.position is not None:
+            self.inputs[self.position] = [abs(x) for x in self.inputs[self.position]]
+            self.registers[255] = [0.0] * 4
         self.registers.update((need["literal"][0], list(need["literal"][1])) for need in needs if "literal" in need)
         self.registers.update((register, [1.0, 0.0, 0.0, 0.0]) for kind, _, _, register in resources if kind == "comparison")
         self.loops = dict(need["loop"] for need in needs if "loop" in need)
@@ -77,6 +90,7 @@ class Case:
         return int(self.constants[j]) & ALL if j in self.integers else to_bits(self.constants[j])
 
     def texture(self, pair, at, dimension, level, reference):
+        self.undefined = self.undefined or any(x != x for x in at)
         if dimension == "cube":
             largest = max(map(abs, at)) or 1.0
             at = [x / largest for x in at]
@@ -99,7 +113,7 @@ class Case:
         by_location = {location: register for register, location in self.translator.locations.items()}
         common = {"constants": self.registers, "texture_lod": self.fetch, "loops": self.loops}
         if self.translator.pixel:
-            registers = {k: self.inputs[by_location[k]] if k in by_location else [0.0] * 4 for k in range(16)}
+            registers = {k: self.inputs[by_location[k]] if k in by_location else self.inputs.get(self.position, [0.0] * 4) for k in range(16)}
             return simulate.run_group(container, [registers] * 4, quads=True, **common)[0]
         elements = vertex_elements(container)
         return simulate.run(container, registers={0: [3.0, 0, 0, 0]}, vertex_fetch=lambda n, *_: self.inputs[by_location[vertex_input(elements[n])]], **common)
@@ -108,6 +122,8 @@ class Case:
 def difference(case, container):
     """Por qué no coinciden los dos lados en este caso, o None."""
     translator, (original, killed), console = case.translator, case.original(), case.console(container)
+    if case.undefined:
+        return None
     if translator.pixel and killed != console.killed:
         return "descarta %s y debería %s" % (console.killed, killed)
     if killed:
@@ -123,7 +139,7 @@ def difference(case, container):
                 continue
             if math.isfinite(b) and abs(a - b) <= TOLERANCE * max(1.0, abs(a)):
                 continue
-            if not any(abs(as_float(case.original(shift)[0].get(("o", r, c), 0)) - a) > TOLERANCE for shift in SHIFTS):
+            if not any(abs(as_float(case.original(shift)[0].get(("o", r, c), 0)) - a) > TOLERANCE for shift in SHIFTS + MORE_SHIFTS):
                 return "o%d.%s da %g y debería %g" % (r, "xyzw"[c], b, a)
     return None
 
@@ -136,10 +152,15 @@ def check(job):
     container, rnd = (folder / "xenos" / (name + ".bin")).read_bytes(), random.Random(sha)
     integers = {int(constant[2:-1]) * 4 + part for constant, part in translator.integer_constants if "+" not in constant}
     try:
-        for turn in range(cases):
-            why = difference(Case(translator, compiled["needs"], compiled["resources"], integers, rnd, turn), container)
+        done, turn = 0, 0
+        while done < cases and turn < ATTEMPTS * cases:
+            case = Case(translator, compiled["needs"], compiled["resources"], integers, rnd, turn)
+            why = difference(case, container)
             if why:
                 return sha, "%s en el caso %d" % (why, turn)
+            done, turn = done + (not case.undefined), turn + 1
+        if not done:
+            return sha, "ningún caso da un resultado definido"
     except (NotImplementedError, KeyError, IndexError, ValueError, RuntimeError) as e:
         return sha, "no se pudo comparar: %r" % e
     return sha, None

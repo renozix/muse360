@@ -34,6 +34,23 @@ static inline bool mub_open(MubFile* f, const uint8_t* meta, uint32_t size)
         if ((uint64_t)mub_u32(meta + tab[i].at) + (uint64_t)mub_u32(meta + tab[i].at + 4) * tab[i].width > f->meta_size) return false;
     return true;
 }
+// La tabla de precarga solo le sirve al PC: la consola cierra los lotes por referencias. Es de las tablas mayores, así que quien abre un
+// archivo puede no traerla. Con la cabecera leída, dice dónde empieza y cuántos bytes ocupa. Da 0 si está vacía o si los números no son
+// los de siempre (justo delante de las cadenas, que cierran los metadatos): entonces se leen enteros y mub_open decide.
+static inline uint32_t mub_preload(const uint8_t* head, uint32_t* at)
+{
+    const uint32_t meta = mub_u32(head + 12), strings = mub_u32(head + 80); const uint64_t bytes = (uint64_t)mub_u32(head + 76) * MUB_PRELOAD;
+    *at = mub_u32(head + 72);
+    if (*at < MUB_HEADER || *at + bytes != strings || (uint64_t)strings + mub_u32(head + 84) != meta) return 0;
+    return (uint32_t)bytes;
+}
+// Deja la cabecera como si el archivo no tuviera precarga. En memoria las cadenas ya van en at, en su lugar. El CRC deja de valer, y los
+// campos 24 y 28 del contenedor no apuntan a nada.
+static inline void mub_drop_preload(uint8_t* head, uint32_t at, uint32_t bytes)
+{
+    const uint32_t meta = mub_u32(head + 12) - bytes;
+    for (int i = 0; i < 4; ++i) { head[12 + i] = (uint8_t)(meta >> (24 - 8 * i)); head[76 + i] = 0; head[80 + i] = (uint8_t)(at >> (24 - 8 * i)); }
+}
 static inline const uint8_t* mub_series(const MubFile* f, uint32_t i) { return f->meta + mub_head(f, 40) + i * MUB_SERIES; }
 static inline const uint8_t* mub_type(const MubFile* f, const uint8_t* series, uint32_t i) { return f->meta + mub_u32(series + 20) + i * MUB_TYPE; }
 static inline const uint8_t* mub_external(const MubFile* f, const uint8_t* series, uint32_t i) { return f->meta + mub_u32(series + 28) + i * MUB_EXTERNAL; }

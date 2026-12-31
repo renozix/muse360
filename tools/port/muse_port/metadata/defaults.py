@@ -39,6 +39,9 @@ def constant_arrays(text):
     out = {}
     for line in text.splitlines():
         assembly, token, size, elements, other, kept = line.split("\t")
+        if not elements and other == "0":               # nadie la lee: quedó en el ensamblado sin código que la use
+            out[assembly, int(token)] = int(size), 1
+            continue
         widths = {ELEMENTS.get(e) for e in elements.split(",")}
         need(len(widths) == 1 and None not in widths and other == "0", "no se sabe la anchura de una matriz constante de", assembly)
         out[assembly, int(token)] = int(size), UNICODE.get(kept, widths.pop())

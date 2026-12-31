@@ -11,7 +11,7 @@ from muse_port.errors import PortError
 from muse_port.steps import convert, link
 
 A, B, C = "A" * 40, "B" * 40, "C" * 40
-PORT = context.ROOT / "games" / context.GAME / "port"
+PORTS = [context.ROOT / "games" / folder / "port" for folder in context.VERSIONS.values()]
 
 
 def function(name, *body):
@@ -126,21 +126,22 @@ class Names(unittest.TestCase):
 class Versioned(unittest.TestCase):
     """Los cambios que lleva el repositorio."""
     def test_files_are_complete_and_quote_no_generated_name(self):
-        seen = set()
-        for title, group in edits.load(PORT / "edits"):
-            self.assertTrue(group["why"] and group["changes"], title)
-            for name in group.get("include", []):
-                self.assertTrue((PORT / "hooks" / name).is_file() or (PORT.parent / name).is_file(), name)
-            for change in group["changes"]:
-                key = change.get("name", change.get("file")), change.get("sha256")
-                self.assertNotIn(key, seen)
-                seen.add(key)
-                self.assertIsNone(edits.MARK.search(json.dumps(change)), title)
+        for port in PORTS:
+            seen = set()
+            for title, group in edits.load(port / "edits"):
+                self.assertTrue(group["why"] and group["changes"], title)
+                for name in group.get("include", []):
+                    self.assertTrue((port / "hooks" / name).is_file() or (port.parent / name).is_file(), name)
+                for change in group["changes"]:
+                    key = change.get("name", change.get("file")), change.get("sha256")
+                    self.assertNotIn(key, seen)
+                    seen.add(key)
+                    self.assertIsNone(edits.MARK.search(json.dumps(change)), title)
 
     def test_steps_depend_on_them(self):
         class Fake:
-            game_port, tools, unity = PORT, context.TOOLS, Path("unity")
-        self.assertIn(PORT / "edits", convert.sources(Fake))
+            game_port, tools, unity = PORTS[0], context.TOOLS, Path("unity")
+        self.assertIn(PORTS[0] / "edits", convert.sources(Fake))
 
 
 if __name__ == "__main__":

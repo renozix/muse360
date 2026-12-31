@@ -325,6 +325,7 @@ Il2CppArray* muse_AssetBundle_GetAllLoadedAssetBundles_Native()
 // ---- Caching: guarda lo que se baja de la red, y la consola no baja nada. No hay ninguna caché, y así se dice.
 bool muse_Caching_get_ready() { return true; }
 void muse_Caching_set_compressionEnabled(bool) { }
+bool muse_Caching_ClearCache() { return true; }
 bool muse_Caching_ClearCachedVersionInternal_Injected(Il2CppString*, MuseHash128*) { return false; }
 bool muse_Caching_ClearCachedVersions_Injected(Il2CppString*, MuseHash128*, bool) { return false; }
 bool muse_Caching_IsVersionCached_Injected(Il2CppString*, Il2CppString*, MuseHash128*) { return false; }
@@ -350,9 +351,10 @@ bool init()
 }
 void report()
 {
-	uint32_t open = 0, series = 0, blocks = 0;
-	datos_counts(&open, &series, &blocks);
-	MUSE_LOG("datos: archivos abiertos=%u series=%u bloques sueltos=%u KiB, bundles=%u, campos sin casar=%u", open, series, blocks >> 10, muse_object_count(MUSE_CLASS_AssetBundle), plan_unmatched());
+	DatosCounts c;
+	datos_counts(&c);
+	MUSE_LOG("datos: archivos abiertos=%u series=%u bloques sueltos=%u KiB, bundles=%u, campos sin casar=%u, metadatos=%u KiB tablas=%u KiB",
+		c.packs, c.series, c.loose_bytes >> 10, muse_object_count(MUSE_CLASS_AssetBundle), plan_unmatched(), c.metadata_bytes >> 10, c.table_bytes >> 10);
 }
 }
 const MuseModule muse_module_bundle = { "bundle", init, NULL, NULL, report, NULL };

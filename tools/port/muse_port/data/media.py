@@ -14,6 +14,7 @@ KEEP_RAW = 64 * 64              # hasta estos texeles, una textura sin comprimir
 U_ALPHA8, U_ARGB4444, U_RGB24, U_RGBA32, U_ARGB32, U_DXT1, U_DXT5, U_BC6H, U_BC7, U_DXT1_CRUNCHED, U_DXT5_CRUNCHED = 1, 2, 3, 4, 5, 10, 12, 24, 25, 28, 29
 TEXEL = {U_ALPHA8: 1, U_ARGB4444: 2, U_RGB24: 3, U_RGBA32: 4, U_ARGB32: 4}
 BLOCK = {U_DXT1: 8, U_DXT5: 16, U_BC6H: 16, U_BC7: 16}
+CRUNCH_SHAPE, CRUNCH_LEVELS = 12, 70                     # en su cabecera: ancho, alto y niveles; y dónde empieza cada nivel
 SAME = {U_DXT1: DXT1, U_DXT5: DXT5, U_ARGB4444: ARGB4}     # solo cambian de orden de bytes
 
 
@@ -62,14 +63,28 @@ def whole_blocks(rgba, width, height):
     return b"".join(lines + lines[-1:] * (h - height)), w, h
 
 
+def uncrunched(b, width, height, levels):
+    """Los niveles de una textura Crunch, seguidos y en DXT. La biblioteca solo da el primero: para sacar cada uno se le pasa el
+    archivo con la cabecera (que es big-endian) diciendo que ese es el único que hay."""
+    import texture2ddecoder
+    magic, _, _, size, _, *shape = struct.unpack_from(">2sHHIHHHBB", b)
+    need(magic == b"Hx" and size == len(b) and shape == [width, height, levels, 1], "cabecera de Crunch desconocida")
+    out = b""
+    for i, at in enumerate(struct.unpack_from(">%dI" % levels, b, CRUNCH_LEVELS)):
+        one = bytearray(b)
+        struct.pack_into(">HHB", one, CRUNCH_SHAPE, max(1, width >> i), max(1, height >> i), 1)
+        struct.pack_into(">I", one, CRUNCH_LEVELS, at)
+        out += texture2ddecoder.unpack_unity_crunch(bytes(one))
+    return out
+
+
 def texture(t, image, cube=False):
     """t: los campos de un Texture2D. Devuelve (formato, marcas, (ancho, alto, niveles, caras), bytes)."""
     form, width, height, levels, faces = t["m_TextureFormat"], t["m_Width"], t["m_Height"], t["m_MipCount"], 6 if cube else 1
     need(min(width, height, levels) > 0 and t["m_ImageCount"] == faces and t["m_TextureDimension"] == 2, "textura de una clase desconocida")
     if form in (U_DXT1_CRUNCHED, U_DXT5_CRUNCHED):
-        import texture2ddecoder
-        need(levels == 1 and not cube, "textura Crunch con niveles")
-        image, form = texture2ddecoder.unpack_unity_crunch(bytes(image)), U_DXT1 if form == U_DXT1_CRUNCHED else U_DXT5
+        need(not cube, "cubo en Crunch")
+        image, form = uncrunched(bytes(image), width, height, levels), U_DXT1 if form == U_DXT1_CRUNCHED else U_DXT5
     parts, at = [], 0
     for _ in range(faces):
         for i in range(levels):
@@ -102,6 +117,7 @@ SEEK_STEP = 64                  # paquetes entre dos entradas del índice
 RATES = 4000, 8000, 11000, 11025, 16000, 22050, 24000, 32000, 44100, 48000, 96000
 FSB_PCM16, FSB_IMA_ADPCM, FSB_VORBIS = 2, 7, 15
 FSB_HEADER = 60
+FSB_MARKER = 260                # una marca del archivo de sonido: su muestra y un nombre de 256 bytes
 
 
 def ffmpeg(*args, data=None):
@@ -130,6 +146,8 @@ class Fsb:
                 self.rate, = struct.unpack_from("<I", b, o)
             elif kind == 3:
                 self.loop = struct.unpack_from("<2I", b, o)
+            elif kind == 4:                                 # marcas del editor de audio: no cambian lo que suena
+                need(size and size % FSB_MARKER == 0, "marca de FSB5 desconocida")
             else:
                 need(kind == 11, "FSB5 con un bloque desconocido:", kind)
                 self.crc, = struct.unpack_from("<I", b, o)

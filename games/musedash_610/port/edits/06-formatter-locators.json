@@ -1,0 +1,32 @@
+{
+ "why": "UnityLinker deja sin métodos seis localizadores de formateadores que la biblioteca crea por reflexión. Lo que hacían está en hooks/locators.h y se llama en las dos vueltas de la búsqueda. Sobraría si preserve.xml los conservara.",
+ "include": [
+  "locators.h"
+ ],
+ "changes": [
+  {
+   "name": "FormatterLocator_CreateFormatter",
+   "sha256": "66c0149b09666b58c370032ffa3de78e512cc813c7e87c41352b5fd6faa7bef0",
+   "edits": [
+    {
+     "line": 174,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (RuntimeObject* located = muse_emit::locate(@{69:29}, ___type0, false)) return located;",
+      ""
+     ]
+    },
+    {
+     "line": 500,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (RuntimeObject* located = muse_emit::locate(@{69:29}, ___type0, true)) return located;",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -232,6 +232,46 @@ void muse_Quaternion_Lerp_Injected(MuseQuaternion* a, MuseQuaternion* b, float t
 	set(ret, a->x * ka + b->x * kb, a->y * ka + b->y * kb, a->z * ka + b->z * kb, a->w * ka + b->w * kb);
 	normalize(ret);
 }
+// Ruido de gradiente en el plano, suave y casi siempre entre 0 y 1. La mezcla de las 256 casillas y las direcciones son propias, así que
+// los valores no son los de Unity: sirve para temblores y vaivenes, no para repetir un dibujo suyo.
+float muse_Mathf_PerlinNoise(float x, float y)
+{
+	static uint8_t order[256];
+	static bool ready;
+	if (!ready)
+	{
+		uint32_t seed = 0x4D555345;
+		for (uint32_t i = 0; i < 256; i++) order[i] = (uint8_t)i;
+		for (uint32_t i = 255; i > 0; i--)
+		{
+			seed = seed * 1664525u + 1013904223u;
+			const uint32_t k = (seed >> 16) % (i + 1);
+			const uint8_t swap = order[i]; order[i] = order[k]; order[k] = swap;
+		}
+		ready = true;
+	}
+	struct Corner
+	{
+		static float at(int32_t column, int32_t row, float x, float y)
+		{
+			static const float D = 0.70710678f, ways[8][2] = { { 1, 0 }, { D, D }, { 0, 1 }, { -D, D }, { -1, 0 }, { -D, -D }, { 0, -1 }, { D, -D } };
+			const float* way = ways[order[(order[column & 255] + row) & 255] & 7];
+			return way[0] * x + way[1] * y;
+		}
+		static float ease(float t) { return t * t * t * (10 + t * (6 * t - 15)); }
+	};
+	const float left = floorf(x), low = floorf(y), u = x - left, v = y - low, right = Corner::ease(u), up = Corner::ease(v);
+	const int32_t i = (int32_t)left, k = (int32_t)low;
+	const float below = Corner::at(i, k, u, v) * (1 - right) + Corner::at(i + 1, k, u - 1, v) * right;
+	const float above = Corner::at(i, k + 1, u, v - 1) * (1 - right) + Corner::at(i + 1, k + 1, u - 1, v - 1) * right;
+	return 0.5f + 0.70710678f * (below * (1 - up) + above * up);
+}
+void muse_Quaternion_LerpUnclamped_Injected(MuseQuaternion* a, MuseQuaternion* b, float t, MuseQuaternion* ret)
+{
+	const float ka = 1 - t, kb = dot(*a, *b) < 0 ? -t : t;
+	set(ret, a->x * ka + b->x * kb, a->y * ka + b->y * kb, a->z * ka + b->z * kb, a->w * ka + b->w * kb);
+	normalize(ret);
+}
 void muse_Quaternion_Slerp_Injected(MuseQuaternion* a, MuseQuaternion* b, float t, MuseQuaternion* ret) { muse_quaternion_slerp(ret, a, b, clamp01(t)); }
 void muse_Quaternion_FromToRotation_Injected(MuseVector3* from, MuseVector3* to, MuseQuaternion* ret) { from_to(ret, *from, *to); }
 void muse_Quaternion_LookRotation_Injected(MuseVector3* forward, MuseVector3* upwards, MuseQuaternion* ret)

@@ -1,0 +1,23 @@
+{
+ "why": "Al golpear una nota doble se copiaba el instante de la animación de la pareja sin mirar si ya tenía alguna; con un tirón aún no, y la excepción cortaba el recuento de la nota. En ese caso se lanza desde el principio (shortcuts.h).",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "BaseEnemyObjectController_OnControllerAttacked",
+   "sha256": "f55bfc37367f771925b4d76f815d9f6cad770f29cec33ec1694274ba72ba40d7",
+   "edits": [
+    {
+     "line": 747,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (muse_fast::start_alone(L_184, __this, @{757:71}, @{97:2}, @{751:65})) goto IL_04fe; /* muse360: la pareja aún no se mueve */",
+      ""
+     ]
+    }
+   ]
+  }
+ ]
+}

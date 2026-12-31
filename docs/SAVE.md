@@ -4,7 +4,7 @@
 
 - Windows con Python 3.11 o posterior. Nada más: no usa otros paquetes.
 - Tu partida de PC. La herramienta la busca donde la guarda Steam (`%LOCALAPPDATA%\Steam\MuseDash`).
-- La carpeta del port, la que contiene `default.xex` y `datos`. De ella saca qué canciones y artículos existen en esa versión.
+- La carpeta del port, la que contiene `default.xex` y `datos`. De ella saca qué canciones y artículos existen en esa versión. Vale la de cualquiera de las dos versiones del juego que admite el port, la de 2021 o la 6.10; haz un `importar.sav` para cada una.
 
 ## Con la ventana
 

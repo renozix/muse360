@@ -1,0 +1,81 @@
+<linker>
+	<!-- Ensamblados de la copia, enteros: sus bibliotecas crean clases por nombre o por reflexión. Rewired_Windows no: es otra plataforma. Sirenix.Serialization y
+	     Sirenix.Utilities tampoco: los cambios de edits/ cuentan con lo que queda de ellas al recortar. -->
+	<assembly fullname="AndroidRuntimePermissions.Runtime" preserve="all"/>
+	<assembly fullname="Assembly-CSharp-firstpass" preserve="all"/>
+	<assembly fullname="Assembly-CSharp" preserve="all"/>
+	<assembly fullname="CharSui.InvokeChain" preserve="all"/>
+	<assembly fullname="com.prpr.log" preserve="all"/>
+	<assembly fullname="com.prpr.tpns" preserve="all"/>
+	<assembly fullname="Common" preserve="all"/>
+	<assembly fullname="DemiLib" preserve="all"/>
+	<assembly fullname="DOTween" preserve="all"/>
+	<assembly fullname="DOTweenPro" preserve="all"/>
+	<assembly fullname="E7.NativeAudio" preserve="all"/>
+	<assembly fullname="FancyScrollView" preserve="all"/>
+	<assembly fullname="GlobalTimer" preserve="all"/>
+	<assembly fullname="Google.Protobuf" preserve="all"/>
+	<assembly fullname="IngameDebugConsole.Runtime" preserve="all"/>
+	<assembly fullname="LC.Newtonsoft.Json" preserve="all"/>
+	<assembly fullname="MoreEffectiveCoroutines" preserve="all"/>
+	<assembly fullname="Newtonsoft.Json" preserve="all"/>
+	<assembly fullname="NVorbis" preserve="all"/>
+	<assembly fullname="P31RestKit" preserve="all"/>
+	<assembly fullname="PeroString" preserve="all"/>
+	<assembly fullname="PeroTools2.Account" preserve="all"/>
+	<assembly fullname="PeroTools2.Audio" preserve="all"/>
+	<assembly fullname="PeroTools2.Device" preserve="all"/>
+	<assembly fullname="PeroTools2" preserve="all"/>
+	<assembly fullname="PeroTools2.FSM" preserve="all"/>
+	<assembly fullname="PeroTools2.GeneralLocalization" preserve="all"/>
+	<assembly fullname="PeroTools2.GroupGraph" preserve="all"/>
+	<assembly fullname="PeroTools2.Pool" preserve="all"/>
+	<assembly fullname="PeroTools2.Resources" preserve="all"/>
+	<assembly fullname="PeroTools2.UI" preserve="all"/>
+	<assembly fullname="PeroTools2.UIQueen" preserve="all"/>
+	<assembly fullname="PeroTools2.Watermark" preserve="all"/>
+	<assembly fullname="Rewired_Core" preserve="all"/>
+	<assembly fullname="Sirenix.OdinInspector.Attributes" preserve="all"/>
+	<assembly fullname="Sirenix.OdinInspector.CompatibilityLayer" preserve="all"/>
+	<assembly fullname="Sirenix.Serialization.AOTGenerated" preserve="all"/>
+	<assembly fullname="Sirenix.Serialization.Config" preserve="all"/>
+	<assembly fullname="spine-unity" preserve="all"/>
+	<assembly fullname="Storage" preserve="all"/>
+	<assembly fullname="Storage.Unity" preserve="all"/>
+	<assembly fullname="System.Buffers" preserve="all"/>
+	<assembly fullname="System.Memory" preserve="all"/>
+	<assembly fullname="System.Runtime.CompilerServices.Unsafe" preserve="all"/>
+	<assembly fullname="System.Runtime.CompilerServices.Unsafe.grpc" preserve="all"/>
+	<assembly fullname="TapTap.Bootstrap.Runtime" preserve="all"/>
+	<assembly fullname="TapTap.Common.Runtime" preserve="all"/>
+	<assembly fullname="TapTap.Common.Standalone.Runtime" preserve="all"/>
+	<assembly fullname="TapTap.Login.Runtime" preserve="all"/>
+	<assembly fullname="TapTap.Login.Standalone.Runtime" preserve="all"/>
+	<assembly fullname="ThinkingAnalytics" preserve="all"/>
+	<assembly fullname="ThinkingSDK" preserve="all"/>
+	<assembly fullname="UniRx" preserve="all"/>
+	<assembly fullname="Unity.Addressables" preserve="all"/>
+	<assembly fullname="Unity.MemoryProfiler" preserve="all"/>
+	<assembly fullname="Unity.RenderPipeline.Universal.ShaderLibrary" preserve="all"/>
+	<assembly fullname="Unity.RenderPipelines.Core.Runtime" preserve="all"/>
+	<assembly fullname="Unity.RenderPipelines.Core.ShaderLibrary" preserve="all"/>
+	<assembly fullname="Unity.RenderPipelines.ShaderGraph.ShaderGraphLibrary" preserve="all"/>
+	<assembly fullname="Unity.RenderPipelines.Universal.Runtime" preserve="all"/>
+	<assembly fullname="Unity.RenderPipelines.Universal.Shaders" preserve="all"/>
+	<assembly fullname="Unity.ResourceManager" preserve="all"/>
+	<assembly fullname="Unity.TextMeshPro" preserve="all"/>
+	<assembly fullname="Unity.Timeline" preserve="all"/>
+	<assembly fullname="UnityEngine.UI" preserve="all"/>
+	<assembly fullname="ZFBrowser" preserve="all"/>
+	<!-- TypeDescriptor y CryptoConfig crean estas clases por reflexión; sin sus constructores falla la escritura de JSON. -->
+	<assembly fullname="System">
+		<type fullname="System.ComponentModel.*" preserve="all"/>
+		<type fullname="System.Security.Cryptography.*" preserve="all"/>
+	</assembly>
+	<assembly fullname="System.Core">
+		<type fullname="System.Security.Cryptography.*" preserve="all"/>
+	</assembly>
+	<assembly fullname="mscorlib">
+		<type fullname="System.Security.Cryptography.*" preserve="all"/>
+	</assembly>
+</linker>

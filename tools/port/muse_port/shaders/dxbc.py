@@ -77,7 +77,7 @@ def instructions(words):
         code = token & 0x7FF
         name = OPCODES[code] if code < len(OPCODES) else "op%d" % code
         if name == "customdata":
-            out.append(Instruction("icb" if token >> 11 == 3 else "customdata", False, False, [], ()))
+            out.append(Instruction("icb" if token >> 11 == 3 else "customdata", False, False, [], tuple(words[at + 2:at + words[at + 1]])))
             at += words[at + 1]
             continue
         end, position, extended = at + (token >> 24 & 0x7F), at + 1, token

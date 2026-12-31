@@ -254,7 +254,7 @@ class Package(unittest.TestCase):
     def test_drive_letter(self):
         for bad in ("", "FF", "C:\\Users", "1"):
             with self.assertRaises(PortError):
-                package.copy_to_usb(types.SimpleNamespace(run=self.run_folder, log=print), bad)
+                package.copy_to_usb(types.SimpleNamespace(run=self.run_folder, log=print, suffix=""), bad)
 
 
 if __name__ == "__main__":

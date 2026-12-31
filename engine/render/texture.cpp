@@ -241,7 +241,7 @@ void texture_needed(const void* texture)
 	if (us > traffic.worst_us) traffic.worst_us = us;
 }
 
-// Una comprimida legible se suelta tras subirla, como las demás. La primera vez que C# toca sus bytes se relee y ya se queda.
+// Una legible se suelta tras subirla, como las demás. La primera vez que alguien toca sus bytes se relee y ya se queda.
 static bool texture_restore(TextureData* t)
 {
 	if (t->pixels != NULL) return true;
@@ -432,7 +432,7 @@ static bool read_texture(MuseObject* o, MuseReader* r)
 	for (int i = 0; i < t->mips; i++) face += texture_level(t->storage, at_mip(t->width, i), at_mip(t->height, i));
 	t->bytes = face * t->slices;
 	if (t->storage == 0 || t->bytes != res.loose) { muse_warn_once("textura: recurso con formato o tamaño inesperado", NULL); t->storage = 0; return true; }
-	if ((!t->readable || is_block(t->storage)) && muse_file_keep(res.file)) { t->source = res; t->sourced = true; }
+	if (muse_file_keep(res.file)) { t->source = res; t->sourced = true; }
 	const bool room = !t->sourced || muse_memory_free() >= t->bytes * 2 + SPARE;
 	t->pixels = room ? (uint8_t*)muse_try_alloc(t->bytes, MUSE_MEM_TEXTURE) : NULL;
 	if (t->pixels == NULL)
@@ -488,11 +488,37 @@ static void destruct_texture(MuseObject* o)
 	drop_pixels(t);
 }
 
+// La que sale en los datos: solo su forma. La memoria se pide la primera vez que alguien la usa.
+static bool read_target(MuseObject* o, MuseReader* r)
+{
+	TextureData* t = (TextureData*)o;
+	t->name = muse_read_string(r, MUSE_MEM_TEXTURE);
+	muse_read_i32(r);
+	muse_read_bool(r); muse_read_align(r);
+	MuseRenderTextureDescriptor& d = t->target;
+	t->width = d.width = muse_read_i32(r);
+	t->height = d.height = muse_read_i32(r);
+	d.msaaSamples = muse_read_i32(r);
+	d.mipCount = muse_read_i32(r);                   // -1: sin fijar; los niveles de la textura son los que ya puso construct_texture
+	d._depthBufferBits = muse_read_i32(r) & 3;
+	d._graphicsFormat = muse_read_i32(r);
+	const bool mips = muse_read_bool(r), generate = muse_read_bool(r), srgb = muse_read_bool(r), scaled = muse_read_bool(r), many = muse_read_bool(r);
+	muse_read_bool(r); muse_read_align(r);
+	d._flags = 128 | (mips ? 1 : 0) | (generate ? 2 : 0) | (srgb ? 4 : 0) | (scaled ? 1024 : 0) | (many ? 2048 : 0);
+	t->filter = muse_read_i32(r);
+	t->anisotropy = muse_read_i32(r);
+	muse_read_f32(r);
+	t->wrap_u = muse_read_i32(r); t->wrap_v = muse_read_i32(r); t->wrap_w = muse_read_i32(r);
+	t->dimension = d.dimension = muse_read_i32(r);
+	d.volumeDepth = muse_read_i32(r);
+	t->is_target = true;
+	return !r->failed;
+}
 static MuseTypeInfo type_texture = { MUSE_CLASS_Texture, "Texture", NULL, sizeof(TextureData), MUSE_TYPE_ABSTRACT | MUSE_TYPE_ASSET, "UnityEngine.CoreModule", "UnityEngine", 0, construct_texture, NULL, awake_texture, clone_texture, NULL, NULL, destruct_texture };
 #define TEXTURE_TYPE(var, id, name, key, read) static MuseTypeInfo var = { id, name, NULL, sizeof(TextureData), MUSE_TYPE_ASSET, "UnityEngine.CoreModule", "UnityEngine", key, NULL, read, NULL, NULL, NULL, NULL, NULL };
 TEXTURE_TYPE(type_texture2d, MUSE_CLASS_Texture2D, "Texture2D", 0xd5512f6cc7ca11dfull, read_texture)
 TEXTURE_TYPE(type_cubemap, MUSE_CLASS_Cubemap, "Cubemap", 0xb61e582c3023f4d0ull, read_texture)
-TEXTURE_TYPE(type_target, CLASS_RenderTexture, "RenderTexture", 0, NULL)
+TEXTURE_TYPE(type_target, CLASS_RenderTexture, "RenderTexture", 0x9a538c99adfd2747ull, read_target)
 TEXTURE_TYPE(type_texture3d, CLASS_Texture3D, "Texture3D", 0, NULL)
 TEXTURE_TYPE(type_array, CLASS_Texture2DArray, "Texture2DArray", 0, NULL)
 TEXTURE_TYPE(type_cube_array, CLASS_CubemapArray, "CubemapArray", 0, NULL)
@@ -523,6 +549,7 @@ void muse_texture_write(MuseTexture* texture, int32_t x, int32_t y, int32_t widt
 	TextureData* t = (TextureData*)texture;
 	if (is_block(t->storage) || x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > t->width || y + height > t->height) return;
 	const uint32_t n = texel_bytes(t->storage);
+	texture_restore(t);                              // lo escrito solo estaría en la GPU y se perdería al soltarla
 	if (t->pixels) for (int32_t i = 0; i < height; i++) memcpy(t->pixels + ((y + i) * t->width + x) * n, pixels + i * pitch, width * n);
 	if (t->handle == 0) { texture_upload(t); return; }
 	// Filas enteras desde la copia: un trozo suelto obligaría a leer antes la memoria de la GPU, que en la consola va a 21 MB/s.
@@ -724,6 +751,7 @@ bool muse_Texture2D_get_isReadable(Il2CppObject* self) { return muse_self<Textur
 int32_t muse_Texture2DArray_get_allSlices() { return -1; }
 int32_t muse_Texture2D_get_format(Il2CppObject* self) { return muse_self<TextureData>(self)->format; }
 Il2CppObject* muse_Texture2D_get_whiteTexture() { return muse_managed(muse_texture_builtin(0)); }
+Il2CppObject* muse_Texture2D_get_normalTexture() { return muse_managed(muse_texture_builtin(3)); }
 Il2CppObject* muse_Texture2D_get_blackTexture() { return muse_managed(muse_texture_builtin(1)); }
 
 static void apply(Il2CppObject* self, bool mips, bool close)

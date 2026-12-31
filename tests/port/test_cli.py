@@ -17,7 +17,7 @@ class Build(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
-        self.ctx, self.ran, self.asked, self.modules = types.SimpleNamespace(root=root / "repo", work=root, stamps=root / "stamps"), [], [], {}
+        self.ctx, self.ran, self.asked, self.modules = types.SimpleNamespace(root=root / "repo", work=root, stamps=root / "stamps", version="2021"), [], [], {}
         for name, needs in (("uno", []), ("dos", ["uno"]), ("tres", [])):
             source, out = root / (name + ".in"), root / (name + ".out")
             source.write_text("a", encoding="utf-8")
@@ -68,6 +68,17 @@ class Build(unittest.TestCase):
             cli.main(["status"])
         self.assertEqual([line.split(None, 1)[1] for line in out.getvalue().splitlines()], ["pendiente", "pendiente", "al día"])
 
+    def test_a_folder_holds_one_version(self):
+        self.ctx.version = "2021"
+        cli.own_folder(self.ctx, write=True)
+        cli.own_folder(self.ctx)
+        self.ctx.version = "6.10"
+        self.assertRaises(PortError, cli.own_folder, self.ctx)
+        (self.ctx.work / "version.txt").unlink()
+        cli.own_folder(self.ctx)                           # vacía: vale para cualquiera
+        self.build()
+        self.assertRaises(PortError, cli.own_folder, self.ctx)      # con sellos y sin marca es de cuando solo había una
+
     def test_missing_output(self):
         self.modules["dos"].run = lambda ctx: None
         with self.assertRaises(PortError):
@@ -84,6 +95,19 @@ class Paths(unittest.TestCase):
             self.assertEqual(context.read_env(path), {"MUSE_WSL": "Debian", "MUSE_GAME": "D:/con espacios"})
             self.assertEqual(context.read_env(Path(folder) / "no"), {})
 
+    def test_versions_do_not_share_anything(self):
+        with mock.patch.object(context, "read_env", lambda path: {}):
+            old, new = context.Context({}), context.Context({"MUSE_VERSION": "6.10"})
+            self.assertRaises(PortError, context.Context, {"MUSE_VERSION": "6.9"})
+        self.assertEqual((old.version, old.suffix, new.suffix), ("2021", "", "_610"))
+        for name in ("game_code", "work"):
+            self.assertNotEqual(getattr(old, name), getattr(new, name))
+        for key in ("title_id", "steam", "copy"):
+            self.assertNotEqual(old.settings[key], new.settings[key])
+        with mock.patch.object(context.sys, "platform", "win32"):
+            old.call = new.call = lambda *a, **k: "/home/x"
+            self.assertEqual((old.linux["MUSE_LINUX_WORK"], new.linux["MUSE_LINUX_WORK"]), ("/home/x/muse_port", "/home/x/muse_port_610"))
+
 
 class Call(unittest.TestCase):
     def test_missing_program(self):
@@ -92,7 +116,7 @@ class Call(unittest.TestCase):
                 context.Context({"MUSE_WORK": folder}).call(["no-existe-este-programa"], log=log)
 
     def test_warnings_of_wsl(self):
-        with mock.patch.object(context.sys, "platform", "win32"):
+        with mock.patch.object(context.sys, "platform", "win32"), mock.patch.object(context, "read_env", lambda path: {}):
             for answer, home in (("/home/x", "/home/x"), ("wsl: Failed to translate 'Z:'\n/home/x", "/home/x")):
                 ctx = context.Context({"MUSE_WORK": "x"})
                 ctx.call = lambda *a, **k: answer

@@ -89,6 +89,8 @@ void muse_rect_drive(MuseRectTransform* t, MuseId driver, const MuseVector2* siz
 }
 
 // Cada aviso puede cambiar otros rectángulos y volver a entrar aquí: la llamada interior vacía la lista de las dos.
+// Los rectángulos se calculan al pedirlos: solo falta repartir los avisos.
+void muse_RectTransform_ForceUpdateRectTransforms(Il2CppObject* self) { muse_self<MuseObject>(self); muse_rect_flush(); }
 void muse_rect_flush()
 {
 	while (next_changed < changed.count)

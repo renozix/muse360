@@ -1,5 +1,6 @@
 // Escenas: alta, carga, activación, descarga y sus llamadas.
 #include "private.h"
+#include "muse_game.h"
 #include "muse_async.h"
 #include "engine_render.h"
 
@@ -88,6 +89,7 @@ void scene_close(int32_t handle)
 	scene_free(s);
 	if (active == handle) active = 0;
 	muse_guard("SceneManager.sceneUnloaded", [&] { muse_call_SceneManager_Internal_SceneUnloaded(value(handle)); });
+	MUSE_GAME_DO(unloaded);
 }
 }
 
@@ -328,6 +330,16 @@ Il2CppObject* muse_SceneManagerAPIInternal_LoadSceneAsyncNameIndexInternal_Injec
 	muse_free(name);
 	return muse_operation_managed(op);
 }
+Il2CppObject* muse_SceneManagerAPIInternal_UnloadSceneNameIndexInternal(Il2CppString* sceneName, int32_t sceneBuildIndex, bool, int32_t options, bool* outSuccess)
+{
+	char* name = sceneName ? muse_string_dup(sceneName, MUSE_MEM_MISC) : NULL;
+	const MuseSceneInfo* s = NULL;
+	for (uint32_t i = 0; s == NULL && i < scenes.count; i++) if (name && name[0] ? strcmp(scenes[i]->name, name) == 0 || strcmp(scenes[i]->path, name) == 0 : scenes[i]->build_index == sceneBuildIndex) s = scenes[i];
+	muse_free(name);
+	MuseOperation* op = s ? muse_scene_unload(s->handle, options) : NULL;
+	*outSuccess = op != NULL;
+	return op ? muse_operation_managed(op) : NULL;
+}
 Il2CppObject* muse_SceneManager_UnloadSceneAsyncInternal_Injected(MuseScene* scene, int32_t options)
 {
 	if (muse_scene_get(scene->m_Handle) == NULL) muse_throw_argument("cannot unload a scene that is not loaded");
@@ -341,6 +353,19 @@ void muse_SceneManager_GetSceneAt_Injected(int32_t index, MuseScene* ret)
 	ret->m_Handle = s->handle;
 }
 int32_t muse_SceneManager_get_sceneCount() { return (int32_t)muse_scene_count(); }
+void muse_SceneManager_GetSceneByName_Injected(Il2CppString* name, MuseScene* ret)
+{
+	char text[256];
+	muse_string_utf8(name, text, sizeof(text));
+	ret->m_Handle = 0;
+	for (uint32_t i = 0; i < scenes.count; i++) if (strcmp(scenes[i]->name, text) == 0) { ret->m_Handle = scenes[i]->handle; return; }
+}
+bool muse_Scene_IsValidInternal(int32_t sceneHandle) { return muse_scene_get(sceneHandle) != NULL; }
+Il2CppString* muse_Scene_GetPathInternal(int32_t sceneHandle)
+{
+	const MuseSceneInfo* s = muse_scene_get(sceneHandle);
+	return muse_string_new(s ? s->path : "");
+}
 bool muse_Scene_GetIsLoadedInternal(int32_t sceneHandle) { const MuseSceneInfo* s = muse_scene_get(sceneHandle); return s != NULL && s->state == MUSE_SCENE_LOADED; }
 Il2CppString* muse_Scene_GetNameInternal(int32_t sceneHandle)
 {

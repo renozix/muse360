@@ -163,7 +163,14 @@ MuseObject* script_new(const BatchItem& item)
 	const ObjectRow row = object_row(item.series, item.object);
 	SeriesType* t = series_type(item.series, row.type);
 	MuseScript* script = t->klass != NULL ? muse_script_of(t->klass) : NULL;
-	if (script == NULL) { muse_warn_once("guion sin clase", NULL); return NULL; }
+	if (script == NULL)
+	{
+		// Los que ya faltaban al hornear no llegan aquí (read_one los aparta): el nombre señala una clase que se esperaba.
+		const char* names[3];
+		script_names(item.series, row.type, names);
+		muse_warn_once("guion sin clase", names[2]);
+		return NULL;
+	}
 	MuseMonoBehaviour* o = muse_behaviour_new(script, series_id(item.series, item.object));
 	if (o == NULL) return NULL;
 	MuseReader r;

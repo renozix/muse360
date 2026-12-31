@@ -29,7 +29,8 @@ def lists(ctx):
 
 
 def sources(ctx):
-    return [ctx.game_data / "Managed", ctx.tools / "managed" / "boundary", ctx.tools / "muse_port" / "managed.py", linker(ctx), descriptors(ctx), *folders(ctx), *lists(ctx)]
+    return [ctx.game_data / "Managed", ctx.tools / "managed" / "boundary", ctx.tools / "muse_port" / "managed.py", linker(ctx), descriptors(ctx), *folders(ctx), *lists(ctx),
+            "trim_unlisted %s" % ctx.settings.get("trim_unlisted")]
 
 
 def outputs(ctx):
@@ -53,6 +54,12 @@ def choose(game, aot, facades, engine):
     return {**own, **{n: engine[n] for n in game if n in engine and n not in system}, **system}, sorted(own.values(), key=lambda p: p.name.lower())
 
 
+def whole(ctx, name):
+    """Si se conserva lo público de un ensamblado del juego. Con trim_unlisted en game.json, solo el de los que nombra preserve.xml y los dos
+    de Sirenix: los demás quedan en lo que alguien use."""
+    return not ctx.settings.get("trim_unlisted") or name in ("Sirenix.Serialization", "Sirenix.Utilities") or '<assembly fullname="%s" preserve="all"/>' % name in (ctx.game_port / "preserve.xml").read_text(encoding="utf-8")
+
+
 def trim(ctx, own, keep):
     """Una pasada de UnityLinker sobre ctx.input. own son los ensamblados del juego y keep, las listas de lo que se conserva."""
     temp = ctx.temp / "link"
@@ -62,7 +69,7 @@ def trim(ctx, own, keep):
     ctx.call([linker(ctx), "--out=%s" % ctx.linked, "--search-directory=%s" % ctx.input, "--dotnetruntime=il2cpp", "--dotnetprofile=unityaot",
               "--platform=WindowsDesktop", "--architecture=x64", "--use-editor-options", "--rule-set=Conservative", "--disable-engine-module-support",
               "--descriptor-directory=%s" % descriptors(ctx), *("--include-link-xml=%s" % p for p in keep),
-              *("--include-public-assembly=%s" % (ctx.input / p.name) for p in own)], log="link", env={"TEMP": temp, "TMP": temp})
+              *("--include-public-assembly=%s" % (ctx.input / p.name) for p in own if whole(ctx, p.stem))], log="link", env={"TEMP": temp, "TMP": temp})
     shutil.rmtree(temp, ignore_errors=True)
 
 

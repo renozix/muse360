@@ -1,0 +1,19 @@
+{
+ "why": "El cartel de que la puntuación no se subirá, que sale al empezar la primera canción sin sesión, se da por visto: sin red no sirve de nada. El juego sigue sabiendo que no hay sesión, y las comprobaciones de sesión y de compras no se tocan.",
+ "changes": [
+  {
+   "name": "BattleHelper_GameBattleStart",
+   "sha256": "7132bcfba346a6dffdcc3723ec3f515a7c7e8ef9ab2a38a3124932a0cc9eb15f",
+   "edits": [
+    {
+     "line": 177,
+     "column": 6,
+     "cut": 5,
+     "put": [
+      "true) /* muse360: cartel ya visto */"
+     ]
+    }
+   ]
+  }
+ ]
+}

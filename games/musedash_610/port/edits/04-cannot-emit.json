@@ -1,0 +1,33 @@
+{
+ "why": "La pregunta de si se puede emitir código responde que no, y cada biblioteca sigue por el camino con reflexión que ya trae.",
+ "changes": [
+  {
+   "name": "EmitUtilities_get_CanEmit",
+   "sha256": "c46c0853e285a2ab2420669610498b37d4ece822200e270b62f2681769986aeb",
+   "edits": [
+    {
+     "line": 3,
+     "column": 15,
+     "cut": 1,
+     "put": [
+      "0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EmitUtilities_get_CanEmit",
+   "sha256": "00f862c0ad840fce8f7d9835a6c67602fa70e16ba8fb29e58b4b35da1897314e",
+   "edits": [
+    {
+     "line": 3,
+     "column": 15,
+     "cut": 1,
+     "put": [
+      "0"
+     ]
+    }
+   ]
+  }
+ ]
+}

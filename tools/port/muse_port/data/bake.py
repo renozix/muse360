@@ -16,6 +16,7 @@ TAKEN = {TEXTURE: ("image data",), CUBEMAP: ("image data",), 128: ("m_FontData",
 VERTEX_FIELDS = "m_VertexCount", "m_Channels", "m_DataSize", "m_IndexBuffer", "m_IndexFormat"
 VERTEX_WIDTH = 4, 2, 1, 1, 2, 2, 1, 1, 2, 2, 4, 4           # bytes de cada VertexAttributeFormat
 ENGINE_MODULE = re.compile(r"UnityEngine\.\w+Module\.dll")
+MIXER_CLASSES = 241, 243, 245                               # AudioMixerController, su grupo y su instantánea: clases del editor que van en la compilación
 
 
 # ---- Qué hay en la copia
@@ -79,15 +80,21 @@ def schemas(trees, scripts, layouts, unity):
     for k, tree in trees.items():
         class_id, script_id, fields = k
         if class_id != MONO_BEHAVIOUR:
-            tree = tree or typetree.engine_tree(class_id, unity)
-            need(typetree.tree_hash(tree) == fields, "la descripción de la clase", class_id, "de Unity no es la de esta compilación")
+            known = typetree.engine_tree(class_id, unity) if tree is None or class_id in MIXER_CLASSES else None
+            tree = tree or known
+            if class_id in MIXER_CLASSES:
+                # Su hash cuenta campos del editor que no se guardan. La prueba es que el archivo y el paquete público digan lo mismo.
+                need(typetree.tree_hash(tree) == typetree.tree_hash(known), "la descripción de la clase", class_id, "de Unity no es la conocida")
+                unproved.append(("", "UnityEngine", tree[0][1]))
+            else:
+                need(typetree.tree_hash(tree) == fields, "la descripción de la clase", class_id, "de Unity no es la de esta compilación")
         elif tree is None:
             name = scripts.get(script_id)
             need(name in layouts, "falta la disposición de un script")
             why, lines = layouts[name]
             need(not why, "no se sabe cómo se guarda", ".".join(name[1:]) + ":", why)
             tree = typetree.script_tree(lines, unity)
-            if typetree.script_hash(tree, unity) != fields:
+            if typetree.script_hash(tree, unity, name) != fields:
                 # En los módulos del motor el hash cuenta campos del editor que sus ensamblados ya no traen. Queda la otra
                 # prueba, que vale para todos: cada objeto tiene que leerse justo hasta su último byte.
                 need(ENGINE_MODULE.fullmatch(name[0]), "la disposición de", ".".join(name[1:]), "no es la de esta compilación")
@@ -130,7 +137,7 @@ class Baker:
         return out
 
     def _series(self, w, s, marks, bundle, labels, scenes):
-        first, data, main, types, streamed = (len(w.objects), len(w.types), len(w.externals)), bytearray(), -1, [], False
+        first, data, main, types, streamed, referred = (len(w.objects), len(w.types), len(w.externals)), bytearray(), -1, [], False, set()
         for t in s.types:
             need(t.key in self.types, s.name, "tiene un tipo sin esquema")
             types.append((t.class_id, *self.types[t.key]))
@@ -171,9 +178,12 @@ class Baker:
                     else:
                         for e in value["m_Container"]:
                             w.add_entry(e["first"], e["second"][0], len(w.series), e["second"][1])
+                elif s.references and class_id == MONO_BEHAVIOUR:
+                    referred |= schema.referred(root, schema.read(root, b)[0])
             data += bytes(-len(data) % 8)
             w.add_object(path_id, len(data), len(new), kind, resource)
             data += new
+        need(len(referred) == s.references, s.name, "tiene tipos referidos sin objeto")
         w.end_series(s.name, marks, data, first, main)
         return streamed
 

@@ -7,7 +7,8 @@ selecciones salen como comparaciones, que la consola sabe hacer, y no como opera
 Interfaz del resultado:
     entradas de vértice   location = orden entre los registros de entrada que se leen
     interpoladores        location = orden del registro en la firma, sin contar SV_Position
-    constantes            un bloque (set 0, binding 0) solo con los vec4 usados; constants() dice de dónde sale cada uno
+    constantes            un bloque (set 0, binding 0) solo con los vec4 usados; constants() dice de dónde sale cada uno, y table, los
+                          que tienen un valor fijo porque son de la tabla de constantes inmediata
     texturas              set 1, binding = orden de las parejas (textura, muestreador)
 """
 import struct
@@ -181,7 +182,8 @@ class Translator:
         self.samples = {}            # {(textura, muestreador): binding}
         self.shadows = set()         # las parejas que se muestrean con comparación
         self.integer_constants = set()
-        sizes, body = {}, []
+        self.table = {}              # {registro del bloque C: sus cuatro decimales}
+        sizes, body, fixed = {}, [], ()
         for i in self.program["instructions"]:
             if i.op == "dcl_resource":
                 self.dimensions[i.operands[0].index[0]] = dxbc.DIMENSIONS.get(i.control[0] & 31)
@@ -194,7 +196,7 @@ class Translator:
             elif i.op == "dcl_indexable_temp":
                 raise Unsupported("temporales con índice")
             elif i.op == "icb":
-                raise Unsupported("tabla de constantes inmediata")
+                fixed = i.control
             elif not i.op.startswith("dcl"):
                 body.append(i)
         self.tree = tree(body)
@@ -206,6 +208,9 @@ class Translator:
                     whole.add(o.index[0]) if isinstance(o.index[1], tuple) else single.add((o.index[0], o.index[1]))
         for place in [(b, k) for b in sorted(whole) for k in range(max(sizes[b], 1))] + sorted(single):
             self.registers.setdefault(place, len(self.registers))
+        for k in range(0, len(fixed), 4):
+            place = self.registers.setdefault(("icb", k // 4), len(self.registers))
+            self.table[place] = tuple(map(as_float, fixed[k:k + 4]))
         entries = self.program["inputs" if self.pixel else "outputs"]
         self.interpolators = {r: k for k, r in enumerate(sorted({e["register"] for e in entries if e["system"] == 0}))}
 
@@ -234,6 +239,10 @@ class Translator:
             if isinstance(x, tuple):
                 return Value("c[%d + %s]" % (self.registers[(buffer, 0)] + x[1], self.integers(x[0], [0], env)), part, "f")
             return Value("c[%d]" % self.registers[(buffer, x)], part, "f")
+        if operand.file == "icb":      # entre paréntesis: join no la toma por una constante del juego, que podría ser un entero
+            x = operand.index[0]
+            at = "%d + %s" % (self.registers[("icb", 0)] + x[1], self.integers(x[0], [0], env)) if isinstance(x, tuple) else str(self.registers[("icb", x)])
+            return Value("(c[%s])" % at, part, "f")
         raise Unsupported("operando " + operand.file)
 
     def system_value(self, kind, part):

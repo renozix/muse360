@@ -393,4 +393,25 @@ void muse_Canvas_set_sortingLayerName(Il2CppObject* self, Il2CppString* value)
 int32_t muse_Canvas_get_sortingOrder(Il2CppObject* self) { return sorted_by(self_canvas(self))->sorting_order; }
 void muse_Canvas_set_sortingOrder(Il2CppObject* self, int32_t value) { CanvasData* c = self_canvas(self); value = (int16_t)value; if (c->sorting_order != value) { c->sorting_order = value; canvas_order_dirty = true; } }
 int32_t muse_Canvas_get_targetDisplay(Il2CppObject* self) { return self_root(self)->target_display; }
+void muse_Canvas_set_worldCamera(Il2CppObject* self, Il2CppObject* value)
+{
+	CanvasData* c = self_canvas(self);
+	const MuseId camera = muse_id(muse_argument<MuseCamera>(value));
+	if (c->camera == camera) return;
+	c->camera = camera;
+	if (canvas_root(c) == c && muse_behaviour_active(c)) root_place(c);
+	canvas_order_dirty = true;
+}
+void muse_Canvas_set_pixelPerfect(Il2CppObject* self, bool value) { CanvasData* c = self_canvas(self); c->pixel_perfect = c->override_pixel_perfect = value; }
+void muse_Canvas_get_pixelRect_Injected(Il2CppObject* self, MuseRect* ret)
+{
+	CanvasData* c = self_root(self);
+	const MuseCamera* camera = c->mode == OVERLAY ? NULL : muse_ref<MuseCamera>(c->camera);
+	MuseVector2 size;
+	screen_size((MuseCamera*)camera, &size);
+	ret->m_XMin = ret->m_YMin = 0;
+	if (camera) { ret->m_XMin = camera->state.rect.x * size.x / (camera->state.rect.w > 0 ? camera->state.rect.w : 1); ret->m_YMin = camera->state.rect.y * size.y / (camera->state.rect.h > 0 ? camera->state.rect.h : 1); }
+	ret->m_Width = size.x;
+	ret->m_Height = size.y;
+}
 Il2CppObject* muse_Canvas_get_worldCamera(Il2CppObject* self) { return muse_managed_id(self_root(self)->camera); }

@@ -1,0 +1,19 @@
+{
+ "why": "El juego apaga el recolector de memoria mientras dura una canción. Con 512 MB no cabe lo que se acumula: no se apaga, y como no llega a apagarse tampoco hay que encenderlo.",
+ "changes": [
+  {
+   "name": "GCManager_Disable",
+   "sha256": "b4afbfc53bb02210642506a011ae479c5b364700a91cc6265bf3c74fd465aaa3",
+   "edits": [
+    {
+     "line": 2,
+     "column": 1,
+     "cut": 1115,
+     "put": [
+      "/* muse360: el recolector sigue en marcha */"
+     ]
+    }
+   ]
+  }
+ ]
+}

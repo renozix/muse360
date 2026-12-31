@@ -218,6 +218,30 @@ static void speeds()
 	muse_behaviour_set_enabled(b, true); EQ(time_of(b), 0.9f);
 }
 
+// Un parámetro que multiplica la velocidad: sin tocarlo vale lo que diga el controlador, y en negativo el clip corre al revés.
+static void speed_parameters()
+{
+	Maker k("velocidad por parametro");
+	k.add_layer("Base", 0);
+	k.add_parameter("paso", PARAMETER_FLOAT, 2);
+	k.add_state("mueve", mover("a", 1, false, 0, 10)->id);
+	k.m().states[0].speed_parameter = anim_hash("paso");
+	MuseAnimator* a = animated(k.done(), 0);
+	tick(0); EQ(x_of(a), 0);
+	tick(0.25f); EQ(x_of(a), 5);
+	MuseAnimatorStateInfo i;
+	muse_Animator_GetAnimatorStateInfo(muse_managed(a), 0, 0, &i);
+	EQ(i.m_Speed, 1); EQ(i.m_SpeedMultiplier, 2); EQ(i.m_Length, 0.5f);
+	muse_Animator_SetFloatString(muse_managed(a), muse_string_new("paso"), -1);
+	muse_Animator_Play(muse_managed(a), (int32_t)anim_hash("mueve"), 0, 0);
+	tick(0); EQ(x_of(a), 10);
+	tick(0.25f); EQ(x_of(a), 7.5f);
+	tick(5); EQ(x_of(a), 0);
+	muse_Animator_SetFloatString(muse_managed(a), muse_string_new("paso"), 0);
+	muse_Animator_Play(muse_managed(a), (int32_t)anim_hash("mueve"), 0, 0.5f);
+	tick(1); tick(1); EQ(x_of(a), 5);
+}
+
 static void play_and_layers()
 {
 	Maker k("capas");
@@ -495,6 +519,110 @@ static void legacy()
 	CHECK(muse_get<muse_fields::TrackedReference_m_Ptr>(state) == 0);
 }
 
+// Clips escritos byte a byte, en el orden en que los deja el horneado.
+struct Writer
+{
+	uint8_t data[4096];
+	uint32_t at;
+	Writer() : at(0) { memset(data, 0, sizeof(data)); }
+	void u32(uint32_t v) { data[at] = (uint8_t)(v >> 24); data[at + 1] = (uint8_t)(v >> 16); data[at + 2] = (uint8_t)(v >> 8); data[at + 3] = (uint8_t)v; at += 4; }
+	void f32(float v) { union { float f; uint32_t u; } n; n.f = v; u32(n.u); }
+	void text(const char* v) { const uint32_t n = (uint32_t)strlen(v); u32(n); memcpy(data + at, v, n); at = (at + n + 3) & ~3u; }
+	void zeros(uint32_t words) { at += words * 4; }
+	// Dos claves de width valores, de a hacia b, con la pendiente que se diga en las dos puntas.
+	void curve(uint32_t width, const float* a, const float* b, float length, float slope)
+	{
+		u32(2);
+		for (int k = 0; k < 2; k++)
+		{
+			f32(k ? length : 0);
+			for (uint32_t i = 0; i < width; i++) f32(k ? b[i] : a[i]);
+			for (uint32_t i = 0; i < 2 * width; i++) f32(slope);
+			u32(0); zeros(2 * width);
+		}
+		u32(2); u32(2); u32(4);
+	}
+	void head(const char* name, bool legacy) { text(name); data[at] = legacy; at += 4; }
+	// Desde la frecuencia hasta el final, con las curvas densas y constantes que se den.
+	void tail(float length, uint32_t frames, uint32_t dense, const float* samples, uint32_t constants, const float* constant)
+	{
+		f32(60); u32(0); zeros(7);
+		zeros(10 + 7 + 1); zeros(2 * (10 + 1 + 4)); zeros(2); zeros(40 + 3);
+		u32(0); u32(0);                              // de tramos, ninguna
+		u32(frames); u32(dense); f32(30); f32(0);
+		u32(frames * dense);
+		for (uint32_t i = 0; i < frames * dense; i++) f32(samples[i]);
+		u32(constants);
+		for (uint32_t i = 0; i < constants; i++) f32(constant[i]);
+		f32(0); f32(length); zeros(4); zeros(3); zeros(3);
+	}
+	ClipData* read()
+	{
+		MuseReader r;
+		memset(&r, 0, sizeof(r));
+		r.data = data; r.size = at;
+		ClipData* c = (ClipData*)muse_object_new(muse_type_by_id(MUSE_CLASS_AnimationClip), 0);
+		CHECK(c->type->read(c, &r) && r.at == at);
+		muse_object_publish(c);
+		return c;
+	}
+};
+
+static void reading()
+{
+	const float r2 = 0.70710678f, none[4] = { 0, 0, 0, 1 }, turned[4] = { 0, 0, r2, r2 }, small[3] = { 0, 0, 1 }, large[3] = { 2, 4, 1 }, zero = 0, one = 1;
+	Writer w;
+	w.head("antiguo", true);
+	w.u32(1); w.curve(4, none, turned, 2, 0); w.text("");                // giro
+	w.u32(0);                                                            // giros comprimidos
+	w.u32(1); w.curve(3, small, large, 1, 0); w.text("hijo");            // ángulos
+	w.u32(1); w.curve(3, small, large, 1, 0); w.text("");                // posición
+	w.u32(1); w.curve(3, small, large, 1, 0); w.text("hijo");            // escala
+	w.u32(1); w.curve(1, &zero, &one, 1, INFINITY); w.text("m_IsActive"); w.text("hijo"); w.u32(MUSE_CLASS_GameObject); w.zeros(3);
+	w.u32(0);                                                            // de referencias
+	w.tail(1, 0, 0, NULL, 0, NULL);
+	w.zeros(1 + 1 + 1 + 1);                                              // uniones, referencias, marcas y eventos
+	ClipData* c = w.read();
+	EQ(c->length, 2);
+	CHECK(c->legacy && c->bindings.count == 5 && c->curves.count == 4 + 3 + 3 + 3 + 1);
+	MuseGameObject* go = muse_game_object_new("raiz", muse_scene_active()->handle);
+	MuseGameObject* child = child_of(go, "hijo");
+	Layout l = Layout();
+	Bound b = Bound();
+	layout_build(&l, &c->id, 1);
+	CHECK(l.properties.count == 5);
+	bound_open(&b, &l, go->transform);
+	MuseArray<uint8_t> mask = MuseArray<uint8_t>();
+	mask.resize(l.properties.count, MUSE_MEM_MISC);
+	layout_sample(&l, 0, 0.5f, b.values.data, mask.data);
+	bound_write(&b, &l, NULL, true);
+	EQ(go->transform->position.x, 1); EQ(go->transform->position.y, 2); EQ(go->transform->position.z, 1);
+	EQ(child->transform->scale.x, 1); EQ(child->transform->scale.y, 2); EQ(child->transform->scale.z, 1);
+	CHECK(!child->active_self);                                          // pendiente infinita: a saltos
+	layout_sample(&l, 0, 2, b.values.data, mask.data);
+	bound_write(&b, &l, NULL, true);
+	EQ(go->transform->rotation.z, r2); EQ(go->transform->rotation.w, r2);
+	CHECK(child->active_self);
+	mask.clear(); bound_close(&b); layout_clear(&l);
+
+	// Densas y constantes: la unión de posición ocupa las tres densas, y la de escala las tres constantes.
+	const float samples[9] = { 0, 10, 20, 3, 13, 23, 9, 19, 29 }, constants[3] = { 5, 6, 7 };
+	Writer d;
+	d.head("denso", false);
+	d.zeros(7);
+	d.tail(0.1f, 3, 3, samples, 3, constants);
+	d.u32(2);
+	for (uint32_t k = 0; k < 2; k++) { d.u32(0); d.u32(k ? 3 : 1); d.zeros(3); d.u32(MUSE_CLASS_Transform); d.zeros(1); }
+	d.zeros(1 + 1 + 1);
+	c = d.read();
+	CHECK(c->bindings.count == 2 && c->curves.count == 6 && c->bindings[1].curve == 3);
+	EQ(clip_sample(c, 0, -1), 0); EQ(clip_sample(c, 1, 0), 10);
+	EQ(clip_sample(c, 0, 0.5f / 30), 1.5f); EQ(clip_sample(c, 2, 1.5f / 30), 26);
+	EQ(clip_sample(c, 0, 2.0f / 30), 9); EQ(clip_sample(c, 2, 5), 29);
+	EQ(clip_sample(c, 3, 0.05f), 5); EQ(clip_sample(c, 5, 0.05f), 7);
+	muse_object_destroy_now(go, true);
+}
+
 int main()
 {
 	if (!begin()) return 2;
@@ -502,7 +630,7 @@ int main()
 	size_t memory = 0;
 	for (int round = 0; round < 2; round++)
 	{
-		hashes(); exits(); any_state(); interruptions(); speeds(); play_and_layers(); events(); behaviours();
+		hashes(); exits(); any_state(); interruptions(); speeds(); speed_parameters(); reading(); play_and_layers(); events(); behaviours();
 		if (round == 0) writes();
 		culling(); legacy();
 		MuseArray<MuseId> all = MuseArray<MuseId>();

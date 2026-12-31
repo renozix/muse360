@@ -1,8 +1,15 @@
 # Estado del port directo
 
-Actualizado el 2026-12-29. El método y las mediciones están en [RESEARCH.md](RESEARCH.md), secciones 9 a 13, y las decisiones en [DECISIONS.md](DECISIONS.md), sección 10.
+Actualizado el 2026-12-29. El método y las mediciones están en [RESEARCH.md](RESEARCH.md), secciones 9 a 14, y las decisiones en [DECISIONS.md](DECISIONS.md), sección 10.
 
-El port ejecuta en la Xbox 360 el código de una compilación del juego de diciembre de 2021, a partir de la copia de cada usuario, sobre un motor nativo escrito de nuevo. El motor está en [`engine/`](../engine) y lo propio de Muse Dash en [`games/musedash/`](../games/musedash); los describe [ENGINE.md](ENGINE.md). Cómo construirlo con tu copia: [PORT_BUILD.md](PORT_BUILD.md).
+El port ejecuta en la Xbox 360 el código del propio juego, a partir de la copia de cada usuario, sobre un motor nativo escrito de nuevo. El motor está en [`engine/`](../engine) y lo propio de Muse Dash en [`games/`](../games); los describe [ENGINE.md](ENGINE.md). Cómo construirlo con tu copia: [PORT_BUILD.md](PORT_BUILD.md).
+
+Hay dos versiones del juego:
+
+- **2021**, la predeterminada: la compilación de diciembre de ese año. Es la que se ha jugado en una consola.
+- **6.10**: la 6.10.0, de 2026. **Solo se ha probado en el emulador; nunca ha corrido en una consola.** Su estado está [al final](#versión-610).
+
+## Versión de 2021
 
 Los porcentajes son una estimación del trabajo hecho en cada parte, no una medición. De esta tabla sale el gráfico del README: después de cambiarla, corre `python tools/ci/progress.py`.
 
@@ -31,3 +38,33 @@ En esa misma prueba, abrir algunos menús paraba el juego: de la pantalla inicia
 | Filtro de canciones, siguientes | 318 ms | 130 ms |
 | Colección, primera vez | 206 ms | 156 ms |
 | Colección, siguientes | 77 a 91 ms | 49 ms |
+
+## Versión 6.10
+
+Al 2026-12-30 solo se ha probado en Xenia, con la memoria limitada para imitar la de la consola. Xenia no sirve para dar por buenos los tiempos, la memoria ni el sonido: eso queda pendiente de una consola.
+
+| Parte | Qué se sabe y qué falta | Hecho |
+|---|---|---|
+| Código del juego convertido a PowerPC | compila y enlaza entero | 100 % |
+| Datos y canciones gratuitas (74) | convertidos y comprobados | 98 % |
+| Menús | recorridos en el emulador; falta el teclado para buscar canciones | 94 % |
+| Canciones | 16 partidas completas de 15 canciones; faltan las demás | 88 % |
+| Efectos y sonido | falta compararlos en todos los escenarios | 86 % |
+| Memoria y rendimiento en la consola | sin probar | 60 % |
+
+Sumado todo, cerca del 85 %. También son estimaciones; el gráfico del README es el de la versión de 2021.
+
+Lo comprobado en el emulador el 2026-12-30:
+
+- 16 partidas seguidas en modo automático, todas al 100 % y sin cierres, con la memoria limitada a 360 MiB. Al final quedaban 47 MB libres.
+- 40 veces seguidas entrar en una canción y salir por el menú de pausa, con diez canciones, sin excepciones.
+- El tutorial se aprueba con pulsaciones de mando simuladas.
+- La partida de PC se importa y sigue ahí al volver a arrancar.
+
+Fallos conocidos:
+
+- El campo de búsqueda no se puede rellenar: falta el teclado de la consola.
+- Las texturas grandes se cargan de una vez y pueden dar tirones cortos.
+- Una vez, al volver a la lista de canciones, no se pudo crear una casilla de la tienda. No se ha repetido y no se conoce la causa.
+- Después de una de las canciones queda anotada una excepción que no cierra el juego.
+- En Xenia, a los 40 minutos la imagen se queda congelada: el emulador agota la memoria gráfica del PC. El juego sigue por debajo.

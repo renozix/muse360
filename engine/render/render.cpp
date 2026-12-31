@@ -146,6 +146,7 @@ void muse_render_frame()
 	materials_refresh();
 	cameras_sync();
 	lights_sync();
+	sorting_groups_sync();
 	renderers_sync();
 	render_frame();
 	camera_current = 0;
@@ -153,7 +154,8 @@ void muse_render_frame()
 }
 
 // ---- Módulos
-static bool init_render() { renderer_types(); camera_types(); return true; }
+static bool init_render() { renderer_types(); line_types(); skinned_types(); sorting_types(); camera_types(); return true; }
+static void phase_render(int phase) { if (phase == MUSE_PHASE_CANVAS) lines_draw(); }
 static bool init_texture() { texture_types(); material_types(); return true; }
 static bool init_sprite() { mesh_types(); sprite_types(); return true; }
 static bool settings_render() { return muse_render_open(muse_settings.width ? muse_settings.width : 1280, muse_settings.height ? muse_settings.height : 720); }
@@ -187,6 +189,6 @@ static void report_render()
 static void close_render() { if (opened) render_close(); opened = false; }
 
 extern const MuseModule muse_module_render, muse_module_texture, muse_module_sprite;
-const MuseModule muse_module_render = { "render", init_render, settings_render, NULL, report_render, close_render };
+const MuseModule muse_module_render = { "render", init_render, settings_render, phase_render, report_render, close_render };
 const MuseModule muse_module_texture = { "texture", init_texture, NULL, NULL, NULL, NULL };
 const MuseModule muse_module_sprite = { "sprite", init_sprite, NULL, NULL, NULL, NULL };

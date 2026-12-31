@@ -208,7 +208,8 @@ void read_machine(Machine* m, MuseReader* r, bool* odd)
 		const int32_t clip = read_motion(r, odd);
 		s.motion = used >= 0 ? clip : -1;
 		s.name = muse_read_u32(r); s.path = muse_read_u32(r); s.full = muse_read_u32(r); s.tag = muse_read_u32(r);
-		for (int i = 0; i < 4; i++) odd_value(muse_read_u32(r), odd);    // parámetros de velocidad, espejo, desfase y tiempo
+		s.speed_parameter = muse_read_u32(r);
+		for (int i = 0; i < 3; i++) odd_value(muse_read_u32(r), odd);    // parámetros de espejo, desfase y tiempo
 		s.speed = muse_read_f32(r);
 		if (muse_read_f32(r) != 0) *odd = true;                          // desfase del ciclo
 		muse_read_u8(r);
@@ -320,7 +321,7 @@ bool read_controller(MuseObject* o, MuseReader* r)
 
 void awake_controller(MuseObject* o, int)
 {
-	if (((ControllerData*)o)->odd) muse_warn_once("AnimatorController con árboles de mezcla, máscaras, capas sincronizadas o estados con parámetros: esa parte está sin escribir", NULL);
+	if (((ControllerData*)o)->odd) muse_warn_once("AnimatorController con árboles de mezcla, máscaras, capas sincronizadas o estados con parámetros de espejo, desfase o tiempo: esa parte está sin escribir", NULL);
 }
 void visit_controller(MuseObject* o, MuseVisitor* v)
 {

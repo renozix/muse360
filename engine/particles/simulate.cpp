@@ -8,7 +8,8 @@ namespace
 {
 const float RADIANS = 0.0174532925f;
 // Usos del azar de una partícula que no son una curva.
-enum { USE_COLOR = CURVES, USE_LIFE_COLOR, USE_SPEED_COLOR, USE_FLIP, USE_ROW, USE_FORCE };
+// Siguen a la última curva que da su número como uso, C_LOSS; las posteriores llevan aquí el suyo.
+enum { USE_COLOR = C_LOSS + 1, USE_LIFE_COLOR, USE_SPEED_COLOR, USE_FLIP, USE_ROW, USE_FORCE, USE_DRAG, USE_SPIN_SPEED_XY };
 // La física tiene su propia constante en los datos de cada proyecto; aquí vale la que traen, que es la habitual de Unity.
 const float GRAVITY = -9.81f;
 // Fotogramas por segundo a los que se refiere la fracción de frenado del límite de velocidad. Unity no lo documenta.
@@ -43,7 +44,8 @@ float noise(float x, float y, float z)
 	return n < -1 ? -1 : n > 1 ? 1 : n;
 }
 
-void emit(ParticleData* s, const Place& f, const MuseVector3& at, float clock, float age, uint32_t number);
+// share: sitio dentro de su ráfaga, de 0 a 1 sin llegar; negativo si no sale de una.
+void emit(ParticleData* s, const Place& f, const MuseVector3& at, float clock, float age, uint32_t number, float share);
 
 // Un subemisor de choque o de muerte suelta sus ráfagas en el punto donde pasó.
 void trigger_subs(ParticleData* s, const Place& f, const MuseVector3& where, int type)
@@ -68,7 +70,8 @@ void trigger_subs(ParticleData* s, const Place& f, const MuseVector3& where, int
 		for (uint32_t b = 0; b < e->burst_count; b++)
 		{
 			if (next_random(e) >= e->bursts[b].probability) continue;
-			for (int n = (int)(curve_value(e->bursts[b].count, 0, next_random(e)) + 0.5f); n > 0; n--) emit(e, own, at, 0, 0, 0);
+			const int n = (int)(curve_value(e->bursts[b].count, 0, next_random(e)) + 0.5f);
+			for (int k = 0; k < n; k++) emit(e, own, at, 0, 0, 0, (float)k / n);
 		}
 	}
 }
@@ -103,6 +106,23 @@ bool collide(ParticleData* s, Particle& p, const Place& f, const MuseVector3& mo
 // Vector que un módulo da en ejes del sistema o del mundo, llevado a los de simulación.
 MuseVector3 to_simulation(const Place& f, const MuseVector3& v, bool world) { return world ? turn(f.axes, v) : turn(f.local, v * f.travel); }
 
+// Lo que queda de la velocidad tras el rozamiento. Es la solución exacta de cada caso, y no un paso de resta: el resultado no
+// depende del reparto en fotogramas y uno largo no puede invertir el sentido. Unity dice que es lineal y que el tamaño y la
+// velocidad lo aumentan, pero no con qué fórmula: aquí multiplican al coeficiente.
+float drag_keep(const ParticleData* s, const Particle& p, float t, float speed, float delta)
+{
+	float drag = curve_value(s->curves[C_DRAG], t, chance(p.seed, USE_DRAG));
+	if (!(drag > 0)) return 1;
+	if (s->drag_by_size)
+	{
+		float size = fabsf(p.size.x);
+		if (s->size_3d) for (int i = 1; i < 3; i++) if (fabsf((&p.size.x)[i]) > size) size = fabsf((&p.size.x)[i]);
+		if (s->modules & M_SIZE) size *= fabsf(curve_axis(s, p, C_SIZE_LIFE, 0, t, s->size_axes));
+		drag *= size;
+	}
+	return s->drag_by_speed ? 1 / (1 + drag * speed * delta) : expf(-drag * delta);
+}
+
 bool advance(ParticleData* s, Particle& p, const Step& k, float delta)
 {
 	const Place& f = *k.place;
@@ -127,7 +147,7 @@ bool advance(ParticleData* s, Particle& p, const Step& k, float delta)
 		for (int i = 0; i < 3; i++) (&v.x)[i] = curve_axis(s, p, C_VELOCITY, i, t, true);
 		extra = to_simulation(f, v, s->velocity_world);
 	}
-	if (on & M_NOISE)
+	if ((on & M_NOISE) && !s->noise_still)
 	{
 		const MuseVector3 q = p.position * s->noise_frequency;
 		MuseVector3 v;
@@ -146,6 +166,11 @@ bool advance(ParticleData* s, Particle& p, const Step& k, float delta)
 			p.velocity = p.velocity - total * (1 - to / speed);
 			total = p.velocity + extra;
 		}
+		if (c[C_DRAG].mode != CURVE_CONSTANT || c[C_DRAG].scalar != 0)
+		{
+			const float keep = drag_keep(s, p, t, length(total), delta);
+			if (keep < 1) { p.velocity = p.velocity - total * (1 - keep); total = p.velocity + extra; }
+		}
 	}
 	p.animated = extra;
 	if (on & (M_ROTATION | M_ROTATION_SPEED))
@@ -160,6 +185,7 @@ bool advance(ParticleData* s, Particle& p, const Step& k, float delta)
 		{
 			const float low = s->spin_speed_range.x, high = s->spin_speed_range.y, at = high > low ? (length(total) - low) / (high - low) : 0;
 			p.rotation.z += curve_value(c[C_SPIN_SPEED], at < 0 ? 0 : at > 1 ? 1 : at, chance(p.seed, C_SPIN_SPEED)) * sign;
+			if (s->spin_speed_axes) for (int i = 0; i < 2; i++) (&p.rotation.x)[i] += curve_value(c[C_SPIN_SPEED_XY + i], at < 0 ? 0 : at > 1 ? 1 : at, chance(p.seed, USE_SPIN_SPEED_XY + i)) * sign;
 		}
 	}
 	if ((on & M_COLLISION) && solid) return collide(s, p, f, total * delta);
@@ -168,7 +194,25 @@ bool advance(ParticleData* s, Particle& p, const Step& k, float delta)
 }
 
 // ---- Emisión
-void shape_point(ParticleData* s, MuseVector3* at, MuseVector3* way)
+// Ángulo dentro del arco. El margen evita que el redondeo baje al sitio anterior una que cae justo en el suyo.
+float shape_around(ParticleData* s, float share)
+{
+	float at = s->arc_even && share >= 0 ? share : next_random(s);
+	if (s->arc_step > 0) at = floorf(at / s->arc_step + 1e-4f) * s->arc_step;
+	return at * s->arc * RADIANS;
+}
+MuseVector3 any_direction(ParticleData* s)
+{
+	const float a = next_random(s) * 360 * RADIANS, z = next_random(s) * 2 - 1, r = sqrtf(1 - z * z);
+	return vec(cosf(a) * r, sinf(a) * r, z);
+}
+MuseVector3 blend(const MuseVector3& way, const MuseVector3& to, float amount)
+{
+	const MuseVector3 v = way + (to - way) * amount;
+	const float far = length(v);
+	return far > 1e-6f ? v * (1 / far) : way;
+}
+void shape_point(ParticleData* s, float share, MuseVector3* at, MuseVector3* way)
 {
 	*at = vec(0, 0, 0);
 	*way = vec(0, 0, 1);
@@ -179,22 +223,45 @@ void shape_point(ParticleData* s, MuseVector3* at, MuseVector3* way)
 	case SHAPE_EDGE: *at = vec((next_random(s) * 2 - 1) * s->radius, 0, 0); *way = vec(0, 1, 0); break;
 	case SHAPE_CIRCLE: case SHAPE_CONE:
 	{
-		const float a = next_random(s) * s->arc * RADIANS, inner = 1 - s->radius_thickness, low = inner * inner;
+		const float a = shape_around(s, share), inner = 1 - s->radius_thickness, low = inner * inner;
 		const float r = sqrtf(low + (1 - low) * next_random(s)), x = cosf(a), y = sinf(a);
 		*at = vec(x * r * s->radius, y * r * s->radius, 0);
 		if (s->shape == SHAPE_CIRCLE) *way = vec(x, y, 0);
 		else { const float tilt = s->angle * RADIANS * r; *way = vec(x * sinf(tilt), y * sinf(tilt), cosf(tilt)); }
 		break;
 	}
+	case SHAPE_SPHERE: case SHAPE_HEMISPHERE:
+	{
+		// Hacia fuera desde el centro. La altura uniforme reparte por igual la superficie; la media esfera es la de z positiva.
+		const float a = shape_around(s, share), u = next_random(s), z = s->shape == SHAPE_SPHERE ? u * 2 - 1 : u, flat = sqrtf(1 - z * z);
+		const float inner = 1 - s->radius_thickness, low = inner * inner * inner;
+		*way = vec(cosf(a) * flat, sinf(a) * flat, z);
+		*at = *way * (cbrtf(low + (1 - low) * next_random(s)) * s->radius);
+		break;
+	}
+	case SHAPE_DONUT:
+	{
+		// El arco recorre el centro del tubo, y la dirección sale de ese centro.
+		const float a = shape_around(s, share), b = next_random(s) * 360 * RADIANS, inner = 1 - s->radius_thickness, low = inner * inner;
+		const float r = sqrtf(low + (1 - low) * next_random(s)) * s->donut_radius, x = cosf(a), y = sinf(a);
+		*way = vec(x * cosf(b), y * cosf(b), sinf(b));
+		*at = vec(x * s->radius, y * s->radius, 0) + *way * r;
+		break;
+	}
+	case SHAPE_RECTANGLE: { const float x = next_random(s), y = next_random(s); *at = vec(x - 0.5f, y - 0.5f, 0); break; }
 	default: return;
 	}
+	// Lo esférico va después de lo aleatorio: con los dos al máximo todas salen desde el centro, como en una esfera.
+	if (s->random_direction > 0) *way = blend(*way, any_direction(s), s->random_direction);
+	if (s->sphere_direction > 0) { const float far = length(*at); if (far > 0) *way = blend(*way, *at * (1 / far), s->sphere_direction); }
 	float m[9];
 	turn_of_euler(s->shape_rotation * RADIANS, m);
 	*at = turn(m, *at * s->shape_scale) + s->shape_position;
 	*way = turn(m, *way);
+	if (s->random_position > 0) *at = *at + any_direction(s) * (next_random(s) * s->random_position);
 }
 
-void emit(ParticleData* s, const Place& f, const MuseVector3& at, float clock, float age, uint32_t number)
+void emit(ParticleData* s, const Place& f, const MuseVector3& at, float clock, float age, uint32_t number, float share)
 {
 	if (s->count >= (uint32_t)(s->max_particles > 0 ? s->max_particles : 0)) return;
 	if (s->count == s->room)
@@ -211,7 +278,7 @@ void emit(ParticleData* s, const Place& f, const MuseVector3& at, float clock, f
 	p.left = p.life = curve_value(c[C_LIFETIME], clock, chance(p.seed, C_LIFETIME));
 	if (!(p.life > 0)) return;
 	MuseVector3 place, way;
-	shape_point(s, &place, &way);
+	shape_point(s, share, &place, &way);
 	p.position = at + turn(f.local, place * f.shape);
 	p.velocity = turn(f.local, way * f.travel) * curve_value(c[C_SPEED], clock, chance(p.seed, C_SPEED));
 	for (int i = 0; i < 3; i++) (&p.size.x)[i] = curve_axis(s, p, C_SIZE, i, clock, s->size_3d);
@@ -251,7 +318,8 @@ void emit_between(ParticleData* s, const Place& f, float from, float to, float r
 			if (next_random(s) < b.probability)
 			{
 				const float age = (to - when > 0 ? to - when : 0) + rest;
-				for (int k = (int)(curve_value(b.count, when / s->duration, next_random(s)) + 0.5f); k > 0; k--) emit(s, f, f.at - path * (age / whole), when / s->duration, age, s->step);
+				const int many = (int)(curve_value(b.count, when / s->duration, next_random(s)) + 0.5f);
+				for (int k = 0; k < many; k++) emit(s, f, f.at - path * (age / whole), when / s->duration, age, s->step, (float)k / many);
 			}
 		}
 	}
@@ -262,7 +330,7 @@ void emit_between(ParticleData* s, const Place& f, float from, float to, float r
 		{
 			s->owed = s->owed > 1 ? s->owed - 1 : 0;
 			const float back = s->owed / rate, age = (back < seg ? back : seg) + rest;
-			emit(s, f, f.at - path * (age / whole), clock, age, s->step);
+			emit(s, f, f.at - path * (age / whole), clock, age, s->step, -1);
 		}
 	const float per_unit = s->space == SPACE_WORLD ? curve_value(s->curves[C_RATE_DISTANCE], clock, random) : 0, far = length(path) * seg / whole;
 	if (per_unit > 0 && far > 0)
@@ -270,7 +338,7 @@ void emit_between(ParticleData* s, const Place& f, float from, float to, float r
 		{
 			s->owed_distance = s->owed_distance > 1 ? s->owed_distance - 1 : 0;
 			const float back = s->owed_distance / (per_unit * far) * seg, age = (back < seg ? back : seg) + rest;
-			emit(s, f, f.at - path * (age / whole), clock, age, s->step);
+			emit(s, f, f.at - path * (age / whole), clock, age, s->step, -1);
 		}
 }
 
@@ -458,5 +526,5 @@ void system_emit(ParticleData* s, uint32_t count)
 	// Se piden de golpe: una sola reserva para todas.
 	const uint32_t want = s->count + count;
 	system_room(s, want < (uint32_t)s->max_particles ? want : s->max_particles);
-	for (; count--; ) emit(s, f, f.at, s->time / s->duration, 0, s->step);
+	for (uint32_t i = 0; i < count; i++) emit(s, f, f.at, s->time / s->duration, 0, s->step, (float)i / count);
 }

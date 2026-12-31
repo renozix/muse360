@@ -328,6 +328,8 @@ void test_components()
 	CHECK(list.count == 1);
 	list.count = 0; muse_component_list(go, core("Behaviour"), MUSE_SEARCH_CHILDREN | MUSE_SEARCH_INACTIVE, &list);
 	CHECK(list.count == 2);
+	list.count = 0; muse_component_list(leaf, core("Behaviour"), MUSE_SEARCH_CHILDREN, &list);
+	CHECK(list.count == 1);                                                     // el propio objeto cuenta aunque esté apagado
 	list.count = 0; muse_component_list(leaf, core("Transform"), MUSE_SEARCH_PARENTS | MUSE_SEARCH_INACTIVE, &list);
 	CHECK(list.count == 2 && list[1] == go->transform->id);
 	Il2CppArray* all = muse_Object_FindObjectsOfType((Il2CppReflectionType*)il2cpp_type_get_object(il2cpp_class_get_type(ui("ContentSizeFitter"))));

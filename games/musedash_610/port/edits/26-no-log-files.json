@@ -1,0 +1,27 @@
+{
+ "why": "El registro propio del juego abre archivos y un hilo que escribe en ellos cada mensaje con su pila de llamadas. La biblioteca ya trae la lista de plataformas donde no lo hace y solo avisa por el registro de Unity: la consola responde como una de ellas.",
+ "changes": [
+  {
+   "name": "PeroLogConfig_IsNotSupportedPlatforms",
+   "sha256": "e11776a605cc35a3d18382a17b107da44f7a5ed27f32423840a87a74292f855d",
+   "edits": [
+    {
+     "line": 2,
+     "column": 1,
+     "cut": 238,
+     "put": [
+      "return"
+     ]
+    },
+    {
+     "line": 6,
+     "column": 35,
+     "cut": 350,
+     "put": [
+      " /* muse360: sin archivos de registro */"
+     ]
+    }
+   ]
+  }
+ ]
+}

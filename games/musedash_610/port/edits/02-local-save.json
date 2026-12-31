@@ -1,0 +1,27 @@
+{
+ "why": "El guardado usa la rama sin sincronizador de Steam, que el juego ya trae.",
+ "changes": [
+  {
+   "name": "DataManager_Init",
+   "sha256": "17588062323e086d23a4c0d11056760d44e4daaa70547dd1cf68df3839358ba9",
+   "edits": [
+    {
+     "line": 11,
+     "column": 2,
+     "cut": 308,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 13,
+     "column": 32,
+     "cut": 5,
+     "put": [
+      "NULL); /* muse360: guardado sin Steam */"
+     ]
+    }
+   ]
+  }
+ ]
+}

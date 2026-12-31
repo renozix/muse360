@@ -36,6 +36,7 @@
 # Las de gc_wrapper.h y los ganchos que bdwgc ya tiene para consolas; los rellena xenon_gc.c.
 -DGC_DONT_REGISTER_MAIN_STATIC_DATA=1
 -DGC_GCJ_SUPPORT=1
+-DJAVA_FINALIZATION=1
 -DGC_THREADS=1
 -DGC_BUILTIN_ATOMIC=1
 -DGC_NO_PTHREAD_SIGMASK=1

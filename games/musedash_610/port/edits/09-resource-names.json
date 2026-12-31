@@ -1,0 +1,55 @@
+{
+ "why": "Buscar un recurso comparaba miles de nombres con expresiones regulares y según el idioma, y saber qué hay en una carpeta los recorría todos en cada celda. Los patrones y finales sencillos se comparan a mano y se recuerdan las últimas carpetas (shortcuts.h). El resultado es el mismo.",
+ "include": [
+  "shortcuts.h"
+ ],
+ "changes": [
+  {
+   "name": "ResourcesManager_UnloadBundle",
+   "sha256": "00b5ab6558be2dff3be30a3b4689bd74c630fb063ae6c5dc2eec470d5503c831",
+   "edits": [
+    {
+     "line": 51,
+     "column": 0,
+     "cut": 0,
+     "put": [
+      "\t\tif (muse_fast::simple(___bundleName0)) goto IL_0016;",
+      ""
+     ]
+    },
+    {
+     "line": 116,
+     "column": 16,
+     "cut": 57,
+     "put": [
+      "muse_fast::ends"
+     ]
+    },
+    {
+     "line": 116,
+     "column": 134,
+     "cut": 25,
+     "put": [
+      ""
+     ]
+    },
+    {
+     "line": 151,
+     "column": 4,
+     "cut": 0,
+     "put": [
+      "if (L_23 == NULL) NullCheck(L_24); else "
+     ]
+    },
+    {
+     "line": 152,
+     "column": 15,
+     "cut": 0,
+     "put": [
+      " L_23 == NULL ? muse_fast::match(___bundleName0, L_24) :"
+     ]
+    }
+   ]
+  }
+ ]
+}

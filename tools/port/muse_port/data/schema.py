@@ -4,7 +4,7 @@ import struct
 import zlib
 
 from ..errors import need
-from .typetree import md4
+from .typetree import REFERENCE, REGISTRY, md4
 from .unity import ALIGN
 
 U8, I8, U16, I16, U32, I32, U64, I64, F32, F64, BOOL, STRING, BYTES, ARRAY, STRUCT, PPTR = range(1, 17)
@@ -15,6 +15,7 @@ LETTER = {U8: "B", I8: "b", U16: "H", I16: "h", U32: "I", I32: "i", U64: "Q", I6
 # Los flotantes se invierten como enteros: pasar por float puede cambiar los bits de un NaN.
 RAW = {**LETTER, F32: "I", F64: "Q"}
 WIDTH = {op: struct.calcsize("<" + c) for op, c in LETTER.items()}
+TERMINUS = {"class": "Terminus", "ns": "UnityEngine.DMAT", "asm": "FAKE_ASM"}      # clase que Unity escribe detrás del último objeto referido
 
 
 class Node:
@@ -73,7 +74,13 @@ def from_tree(tree):
         if kind.startswith("PPtr<"):
             need([(c.op, c.name) for c in children] == [(I32, "m_FileID"), (I64, "m_PathID")], "PPtr desconocido")
             return Node(PPTR, name, kind, align)
-        need(kind not in ("ManagedReferencesRegistry", "ReferencedObject"), "el tipo usa SerializeReference, que no está hecho")
+        if kind == REGISTRY:
+            # Solo se admite lo que comprueba referred: un objeto por campo, sin datos propios, y detrás el que cierra la lista.
+            need(level == 1 and i == len(tree) and [c.name for c in children] == ["version", "00000000"], "SerializeReference en un sitio desconocido")
+            version, one = children
+            need([c.type for c in one.children] == ["ReferencedManagedType", "ReferencedObjectData"] and not one.children[1].children, "objetos referidos desconocidos")
+            count = sum(n[1] == REFERENCE for n in tree)
+            children = [version, *(Node(STRUCT, "%08d" % j, one.type, one.align, one.children[:1]) for j in range(count + 1))]
         return Node(STRUCT, name, kind, align, children)
     root = read()
     need(i == len(tree), "typetree con nodos de más")
@@ -243,6 +250,17 @@ def read(n, b, p=0):
             if n.op == STRING:
                 v = v.decode("utf-8", "surrogateescape")
     return v, p + 3 & ~3 if n.align else p
+
+
+def referred(root, v):
+    """Clases de los objetos guardados con SerializeReference en v, un objeto leído con read; un conjunto vacío si no usa ninguno."""
+    if not root.children or root.children[-1].type != REGISTRY:
+        return set()
+    found = v[root.children[-1].name]
+    ids, objects = [v[c.name]["id"] for c in root.children if c.type == REFERENCE], [o["type"] for name, o in found.items() if name != "version"]
+    need(found["version"] == 1 and sorted(ids) == list(range(len(ids))) and [o == TERMINUS for o in objects] == [False] * len(ids) + [True],
+         "un objeto", root.type, "guarda sus referencias de otra forma")
+    return {tuple(o.values()) for o in objects[:-1]}
 
 
 # ---- tipos.mue

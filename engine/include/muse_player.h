@@ -84,6 +84,7 @@ extern bool muse_heap_holders;                           // y qué sostiene a lo
 extern int muse_gc_quota;                                // bloques que el recolector puede marcar por fotograma si sobra memoria; 0: sin cuota
 void muse_hitch_threshold(uint32_t ms);                  // desde cuántos ms se anota un fotograma como tirón
 extern bool muse_heap_watch;                             // prueba: censo de los objetos de C# vivos (player/heap.cpp)
+extern char muse_heap_names[160];                        // y de estas clases, separadas por comas, el camino más corto hasta la raíz
 void muse_heap_census(const char* when);
 void muse_who(int mode);                                 // prueba: quién tiene la memoria de malloc (player/allocations.cpp)
 void muse_input_script(uint16_t buttons);                // diagnóstico: mando simulado en el primer puerto

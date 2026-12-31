@@ -9,12 +9,12 @@ float master = 1;                                           // AudioManager.m_Vo
 int32_t listeners;
 
 float clamp01(float v) { return v > 0 ? (v < 1 ? v : 1) : 0; }
-void gains_of(const AudioSource* s, float scale, float* gain)
+void gains_of(const AudioSource* s, float scale, float* gain, float* send)
 {
 	// Balance: el lado contrario baja en línea recta. Una fuente centrada sale a su nivel por los dos altavoces, también en mono.
-	const float v = s->mute ? 0 : s->volume * scale * master;
-	gain[0] = v * (s->pan > 0 ? 1 - s->pan : 1);
-	gain[1] = v * (s->pan < 0 ? 1 + s->pan : 1);
+	const float v = s->mute ? 0 : s->volume * scale * master, left = v * (s->pan > 0 ? 1 - s->pan : 1), right = v * (s->pan < 0 ? 1 + s->pan : 1);
+	gain[0] = left * s->path.gain; gain[1] = right * s->path.gain;
+	send[0] = left * s->path.send; send[1] = right * s->path.send;
 }
 float step_of(const AudioSource* s, const ClipData* d)
 {
@@ -26,7 +26,8 @@ void setup_of(const AudioSource* s, MuseId clip, ClipData* data, float scale, Vo
 	memset(v, 0, sizeof(*v));
 	v->owner = s->id; v->clip_id = clip; v->clip = data; v->scale = scale; v->priority = s->priority; v->tap = -1;
 	v->step = step_of(s, data);
-	gains_of(s, scale, v->gain);
+	gains_of(s, scale, v->gain, v->send);
+	v->ducked = s->path.ducked;
 }
 // Lleva los mandos de la fuente a sus voces.
 void refresh(const AudioSource* s)
@@ -36,9 +37,10 @@ void refresh(const AudioSource* s)
 	{
 		Voice& v = voices[i];
 		if (v.owner != s->id || v.state == VOICE_FREE) continue;
-		float gain[2];
-		gains_of(s, v.one_shot_scale, gain);
+		float gain[2], send[2];
+		gains_of(s, v.one_shot_scale, gain, send);
 		v.gain[0] = gain[0]; v.gain[1] = gain[1];
+		v.send[0] = send[0]; v.send[1] = send[1]; v.ducked = s->path.ducked;
 		v.step = step_of(s, v.clip);
 		if (!v.one_shot) atomic_put(&v.loop, (int32_t)s->loop);
 	}
@@ -116,7 +118,7 @@ double position(const AudioSource* s)
 }
 
 // ---- AudioSource en los datos
-void construct_source(MuseObject* o) { AudioSource* s = (AudioSource*)o; s->volume = s->pitch = 1; s->priority = 128; s->play_on_awake = true; }
+void construct_source(MuseObject* o) { AudioSource* s = (AudioSource*)o; s->volume = s->pitch = s->path.gain = 1; s->priority = 128; s->play_on_awake = true; }
 uint32_t read_curve(MuseReader* r, float* last)
 {
 	const uint32_t n = muse_read_count(r, 28);
@@ -129,7 +131,7 @@ bool read_source(MuseObject* o, MuseReader* r)
 {
 	AudioSource* s = (AudioSource*)o;
 	muse_behaviour_read(s, r);
-	if (muse_read_reference(r)) muse_warn_once("AudioSource con grupo de mezclador: suena sin sus efectos", NULL);
+	s->group = muse_read_reference(r);
 	s->clip = muse_read_reference(r);
 	s->play_on_awake = muse_read_bool(r); muse_read_align(r);
 	s->volume = clamp01(muse_read_f32(r)); s->pitch = muse_read_f32(r);
@@ -148,16 +150,17 @@ void clone_source(MuseObject* to, const MuseObject* from, const MuseRemap* remap
 {
 	AudioSource* a = (AudioSource*)to; const AudioSource* b = (const AudioSource*)from;
 	a->clip = muse_remap(remap, b->clip); a->volume = b->volume; a->pitch = b->pitch; a->pan = b->pan; a->loop = b->loop; a->mute = b->mute;
-	a->play_on_awake = b->play_on_awake; a->priority = b->priority; a->spatial = b->spatial;
+	a->play_on_awake = b->play_on_awake; a->priority = b->priority; a->spatial = b->spatial; a->group = muse_remap(remap, b->group);
 }
 void activate_source(MuseObject* o, bool active)
 {
 	AudioSource* s = (AudioSource*)o;
+	s->path = group_path(s->group);
 	s->live = active;
 	if (!active) stop(s, true);
 	else if (s->play_on_awake && s->clip) play(s, 0);
 }
-void visit_source(MuseObject* o, MuseVisitor* v) { muse_visit(v, ((AudioSource*)o)->clip); }
+void visit_source(MuseObject* o, MuseVisitor* v) { muse_visit(v, ((AudioSource*)o)->clip); muse_visit(v, ((AudioSource*)o)->group); }
 void destruct_source(MuseObject* o) { stop((AudioSource*)o, true); }
 MuseTypeInfo source_type = { MUSE_CLASS_AudioSource, "AudioSource", NULL, sizeof(AudioSource), MUSE_TYPE_COMPONENT | MUSE_TYPE_ENABLED, "UnityEngine.AudioModule", "UnityEngine", 0xb2ae8766e6b79234ull,
 	construct_source, read_source, NULL, clone_source, activate_source, visit_source, destruct_source };
@@ -177,6 +180,13 @@ void destruct_listener(MuseObject* o) { activate_listener(o, false); }
 MuseTypeInfo listener_type = { MUSE_CLASS_AudioListener, "AudioListener", NULL, sizeof(Listener), MUSE_TYPE_COMPONENT | MUSE_TYPE_ENABLED, "UnityEngine.AudioModule", "UnityEngine", 0x728d40ba2834c642ull,
 	NULL, read_listener, NULL, clone_listener, activate_listener, NULL, destruct_listener };
 
+bool each_group(MuseObject* o, void*)
+{
+	AudioSource* s = (AudioSource*)o;
+	const GroupPath p = group_path(s->group);
+	if (p.gain != s->path.gain || p.send != s->path.send || p.ducked != s->path.ducked) { s->path = p; refresh(s); }
+	return true;
+}
 bool each_playing(MuseObject* o, void*) { AudioSource* s = (AudioSource*)o; s->playing = playing(s); return true; }
 AudioSource* self_source(Il2CppObject* self) { return muse_self<AudioSource>(self); }
 }
@@ -194,6 +204,7 @@ void sources_phase()
 	voices_collect();
 	muse_object_each(MUSE_CLASS_AudioSource, each_playing, NULL);
 }
+void sources_regroup() { muse_object_each(MUSE_CLASS_AudioSource, each_group, NULL); }
 void sources_stop_clip(ClipData* data)
 {
 	VoicesLock lock;
@@ -281,6 +292,15 @@ void muse_AudioSource_SetPitch(Il2CppObject* self, float value) { AudioSource* s
 bool muse_AudioSource_get_mute(Il2CppObject* self) { return self_source(self)->mute; }
 void muse_AudioSource_set_mute(Il2CppObject* self, bool value) { AudioSource* s = self_source(self); s->mute = value; refresh(s); }
 void muse_AudioSource_set_loop(Il2CppObject* self, bool value) { AudioSource* s = self_source(self); s->loop = value; refresh(s); }
+void muse_AudioSource_set_spatialBlend(Il2CppObject* self, float value) { self_source(self)->spatial = clamp01(value); if (value > 0) muse_warn_once("AudioSource 3D: suena como 2D", NULL); }
+Il2CppObject* muse_AudioSource_get_outputAudioMixerGroup(Il2CppObject* self) { return muse_managed_id(self_source(self)->group); }
+void muse_AudioSource_set_outputAudioMixerGroup(Il2CppObject* self, Il2CppObject* value)
+{
+	AudioSource* s = self_source(self);
+	s->group = muse_id(muse_argument<MuseObject>(value));
+	s->path = group_path(s->group);
+	refresh(s);
+}
 void muse_AudioSource_set_playOnAwake(Il2CppObject* self, bool value) { self_source(self)->play_on_awake = value; }
 
 // ---- AudioSettings
@@ -306,6 +326,7 @@ bool init()
 {
 	audio_clip_types();
 	source_types();
+	groups_types();
 	mixer_open();
 	muse_unload_add_roots(sources_visit);
 	return true;

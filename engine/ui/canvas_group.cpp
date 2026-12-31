@@ -53,8 +53,9 @@ void clone_group(MuseObject* to, const MuseObject* from, const MuseRemap*)
 void activate_group(MuseObject* o, bool)
 {
 	MuseCanvasGroup* g = (MuseCanvasGroup*)o;
-	if (g->game_object == NULL || g->game_object->activating) { canvas_order_dirty = true; return; }
-	refresh(g);
+	if (g->game_object == NULL) { canvas_order_dirty = true; return; }
+	// Encender la rama también avisa: el grupo pudo cambiar mientras estaba apagada y sus botones guardan el estado anterior.
+	if (g->game_object->activating) canvas_order_dirty = true; else refresh(g);
 	tell(g);
 }
 void destruct_group(MuseObject*) { canvas_order_dirty = true; }

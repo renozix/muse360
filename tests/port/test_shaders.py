@@ -1,10 +1,16 @@
 """Sombreadores: lector, traductor, intérprete y biblioteca, con programas montados aquí a mano."""
+import hashlib
+import json
+import math
 import struct
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 
 import _path  # noqa: F401
 from muse_port.errors import PortError
-from muse_port.shaders import dxbc, extract, interpret, pack
+from muse_port.shaders import donor, dxbc, extract, interpret, pack
 from muse_port.shaders.translate import Translator, Unsupported, as_float, constants
 
 FILES = {name: number for number, name in dxbc.FILES.items()}
@@ -88,6 +94,17 @@ class Translate(unittest.TestCase):
         self.assertIn("if (t1.w < 0.25) discard;", text)
         self.assertIn("if (t1.x >= 0.5)", text)
 
+    def test_immediate_table(self):
+        vectors = [number(x) for x in (0.5, 0, 0, 0, 0.25, 0, 0, 0)]
+        table = [dxbc.OPCODES.index("customdata") | 3 << 11, 2 + len(vectors), *vectors]
+        read = [2 | 1 << 2 | FILES["icb"] << 12 | 1 << 20, 1]           # icb[1].xxxx
+        t = Translator(program(True, [], [("SV_TARGET", 0, 0, 0, 1)], table, instruction("add", register("o", 0, mask="x"), read, literal(1, 1, 1, 1)), instruction("ret")))
+        self.assertIn("(c[1]).x + 1.0", t.glsl())
+        self.assertEqual(t.table, {0: (0.5, 0.0, 0.0, 0.0), 1: (0.25, 0.0, 0.0, 0.0)})
+        self.assertEqual(as_float(interpret.run(t, {}, None, None)[0][("o", 0, 0)]), 1.25)
+        made = pack.program((True, [], [], []), {"needs": [], "resources": [["uniform", 0, 0, 4]]}, b"", t.table)
+        self.assertEqual([register for register, _ in made.literals], [4, 5])
+
     def test_zero_never_goes_in_the_else_branch(self):
         body = instruction("movc", register("o", 0, mask="x"), register("v", 1), register("v", 1), literal(0, 0, 0, 0))
         text = Translator(program(True, [("TEXCOORD", 0, 0, 1, 1)], [("SV_TARGET", 0, 0, 0, 1)], body)).glsl()
@@ -112,6 +129,11 @@ class Interpret(unittest.TestCase):
         self.assertEqual(self.color([0.75, 0.5, 0.25, 1.0]), (False, [0.75, 0.5, 0.25, 1.0]))
         self.assertEqual(self.color([0.25, 0.5, 0.25, 1.0]), (False, [0.0, 0.0, 0.0, 1.0]))
         self.assertTrue(self.color([1.0, 1.0, 1.0, 0.125])[0])
+
+    def test_infinite_numbers(self):
+        infinite = float("inf")
+        self.assertTrue(math.isnan(interpret.UNARY["frc"](infinite)) and math.isnan(interpret.SINE(infinite)))
+        self.assertEqual([interpret.UNARY[n](-infinite) for n in ("round_ni", "round_pi", "round_z", "round_ne")], [-infinite] * 4)
 
     def test_vertex(self):
         found, _ = interpret.run(Translator(VERTEX), {0: [1, 2, 3, 4], 1: [2, 3, 0, 0]}, lambda b, i, c: number([4.0, 5.0, 0.5, 0.25][c]), None)
@@ -145,6 +167,14 @@ class Pack(unittest.TestCase):
         p = pack.program((True, [], [], [(0, 0)]), {"needs": [{"loop": [0, 4]}], "resources": [["comparison", 1, 0, 12], ["sampler", 1, 0, 3]]}, b"")
         self.assertEqual((p.literals, p.loops, p.samplers), ([(12, (1.0,))], [[0, 4]], {0: 3}))
 
+    def test_fallback_skips_shaders_without_programs(self):
+        full = self.shader("Test/Full", [{"programs": [{}]}])
+        empty, user = {**self.shader("Test/Empty", [{"programs": []}]), "fallback": "Test/Full"}, {**self.shader("Test/User", []), "fallback": "Test/Empty"}
+        named = {x["name"]: x for x in (full, empty, user)}
+        self.assertEqual([pack.last_fallback(x, named) for x in (full, empty, user)], ["", "Test/Full", "Test/Full"])
+        empty["fallback"] = "Test/Empty"
+        self.assertEqual(pack.last_fallback(user, named), "Test/Empty")
+
     def test_queue(self):
         for text, want in (("Transparent+10", 3010), ("Geometry - 5", 1995), ("overlay", 4000)):
             self.assertEqual(pack.queue(self.shader("Q", [], [("QUEUE", text)])), want)
@@ -154,6 +184,18 @@ class Pack(unittest.TestCase):
         programs = [{"keywords": []}, {"keywords": ["INSTANCING_ON"]}]
         self.assertEqual(pack.drawn({"type": 0, "state": {"tags": []}, "tags": [], "programs": programs}), programs[:1])
         self.assertEqual(pack.drawn({"type": 0, "state": {"tags": [("LIGHTMODE", "Meta")]}, "tags": [], "programs": programs}), [])
+
+    def test_variants_that_never_win_are_pruned(self):
+        programs = [{"stage": stage, "keywords": words} for stage, words in
+                    (("pixel", []), ("pixel", ["USED"]), ("pixel", ["DEAD"]), ("pixel", ["DEAD", "USED"]), ("vertex", ["DEAD"]), ("pixel", ["INSTANCING_ON"]))]
+        p = {"type": 0, "state": {"tags": []}, "tags": [], "programs": list(programs)}
+        shaders = [self.shader("Test/One", [p]), self.shader("Test/Two", [p])]
+        code = b"\1\x09U\0S\0E\0D\0\0" + b"\x09D\0E\0A\0D"
+        words = pack.reachable_words(shaders, set(), code)
+        self.assertEqual(words, {"USED"})
+        self.assertEqual(pack.reachable_words(shaders, {"DEAD"}, b""), {"DEAD"})
+        self.assertEqual(pack.prune(shaders, words), 3)
+        self.assertEqual(p["programs"], [programs[0], programs[1], programs[4]])
 
     def test_use_pass(self):
         target = {"type": 0, "state": {"name": "Shade"}, "tags": [], "programs": []}
@@ -176,7 +218,64 @@ class Extract(unittest.TestCase):
         segments = [struct.pack("<7i", 2, 28, 3, 0, 1, 4, 1) + b"abc", b"-wxyz"]
         packed = [lz4.block.compress(s, store_size=False) for s in segments]
         tree = {"platforms": [4], "compressedBlob": b"".join(packed), "offsets": [[0, len(packed[0])]], "compressedLengths": [list(map(len, packed))], "decompressedLengths": [list(map(len, segments))]}
-        self.assertEqual(extract.program_blob(tree), ([b"abc", b"wxyz"], 36))
+        self.assertEqual(extract.program_blob(tree), [b"abc", b"wxyz"])
+        self.assertEqual(extract.block_size(tree), 31)
+
+    def test_size_that_the_engine_reads(self):
+        self.assertEqual(extract.block_size({"decompressedLengths": [[0, 0], [12, 7]]}), 12)
+        self.assertEqual(extract.block_size({"decompressedLengths": [9]}), 9)
+        self.assertEqual(extract.block_size({"decompressedLengths": []}), 0)
+
+
+class Donor(unittest.TestCase):
+    """Un Shader de macOS y el suyo de Windows, reducidos a lo que se compara."""
+
+    def shader(self, sha=None, name="Test/One", keywords=(), constant="_Color", depth=4.0):
+        one = {"stage": "pixel", "sha": sha, "keywords": list(keywords), "bindings": [], "textures": [{"name": "_MainTex", "m_Dim": 2, "m_MultiSampled": False}],
+               "buffers": [{"name": "Globals", "m_MatrixParams": [], "m_VectorParams": [{"name": constant, "m_Dim": 4, "m_ArraySize": 0}]}]}
+        if sha is None:
+            one["metal"] = True
+            other = {**one, "metal": False, "buffers": []}         # el de OpenGL de la misma variante, que no se compara
+        state = {"name": "", "tags": [], "zTest": {"value": depth, "name": None}}
+        return {"name": name, "fallback": "", "props": [], "bytes": 9 if sha else 5,
+                "subs": [{"tags": [("QUEUE", "Overlay")], "lod": 0, "passes": [{"type": 0, "use": "", "grab": "", "tags": [], "state": state, "programs": [one] if sha else [one, other]}]}]}
+
+    def fill(self, shaders, donors, unity="2019.4.41f1"):
+        with tempfile.TemporaryDirectory() as folder:
+            folder, codes = Path(folder), {}
+            (folder / "dxbc").mkdir()
+            for text in (b"one", b"two"):
+                (folder / "dxbc" / (self.sha(text) + ".dxbc")).write_bytes(text)
+            saved = {"format": donor.FORMAT, "unity": unity, "shaders": {str(i): x for i, x in enumerate(donors)}}
+            (folder / donor.SAVED).write_text(json.dumps(saved), encoding="utf-8")
+            ctx = SimpleNamespace(env={"MUSE_GAME_WINDOWS": str(folder)}, settings={"unity_data": "2019.4.41f1"}, log=lambda *_: None)
+            shaders = {str(i): x for i, x in enumerate(shaders)}
+            return donor.fill(ctx, shaders, codes, set(shaders)), shaders, codes
+
+    @staticmethod
+    def sha(text):
+        return hashlib.sha1(text).hexdigest()[:12]
+
+    def test_same_shader_gets_its_programs_and_keeps_its_size(self):
+        one, two = self.sha(b"one"), self.sha(b"two")
+        empty, shaders, codes = self.fill([self.shader(keywords=["B"])], [self.shader(two, keywords=["A"]), self.shader(one, keywords=["B"])])
+        self.assertEqual((empty, codes, shaders["0"]["bytes"]), ([], {one: b"one"}, 5))
+        self.assertEqual(shaders["0"]["subs"][0]["passes"][0]["programs"][0]["sha"], one)
+
+    def test_what_does_not_match_is_an_error(self):
+        one = self.sha(b"one")
+        for other in (self.shader(one, constant="_Tint"), self.shader(one, depth=8.0), self.shader(one, keywords=["A"]), self.shader(one, name="Test/Two")):
+            with self.assertRaises(PortError):
+                self.fill([self.shader()], [other])
+        with self.assertRaises(PortError):
+            self.fill([self.shader()], [self.shader(one)], unity="2019.4.32f1")
+        with self.assertRaises(PortError):
+            self.fill([self.shader()], [self.shader(one), self.shader(self.sha(b"two"))])
+
+    def test_only_on_macos(self):
+        name = next(iter(donor.ONLY_MACOS))
+        empty, shaders, _ = self.fill([self.shader(name=name)], [])
+        self.assertEqual((empty, shaders["0"]["subs"][0]["passes"][0]["programs"]), ([name], []))
 
 
 if __name__ == "__main__":

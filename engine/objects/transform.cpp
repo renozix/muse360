@@ -383,6 +383,7 @@ void muse_Transform_get_lossyScale_Injected(Il2CppObject* self, MuseVector3* ret
 void muse_Transform_TransformPoint_Injected(Il2CppObject* self, MuseVector3* position, MuseVector3* ret) { const MuseVector3 v = *position; muse_matrix_point(muse_transform_world(self_transform(self)), &v, ret); }
 void muse_Transform_TransformVector_Injected(Il2CppObject* self, MuseVector3* vector, MuseVector3* ret) { const MuseVector3 v = *vector; muse_matrix_vector(muse_transform_world(self_transform(self)), &v, ret); }
 void muse_Transform_TransformDirection_Injected(Il2CppObject* self, MuseVector3* direction, MuseVector3* ret) { *ret = rotated(world_rotation(self_transform(self)), *direction); }
+void muse_Transform_InverseTransformVector_Injected(Il2CppObject* self, MuseVector3* vector, MuseVector3* ret) { const MuseVector3 v = *vector; muse_matrix_vector(muse_transform_world_inverse(self_transform(self)), &v, ret); }
 void muse_Transform_InverseTransformPoint_Injected(Il2CppObject* self, MuseVector3* position, MuseVector3* ret) { *ret = point_into(self_transform(self), *position); }
 void muse_Transform_InverseTransformDirection_Injected(Il2CppObject* self, MuseVector3* direction, MuseVector3* ret) { *ret = rotated(conjugate(world_rotation(self_transform(self))), *direction); }
 

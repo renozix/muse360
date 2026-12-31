@@ -275,6 +275,117 @@ static void analysis()
 	drain();
 }
 
+// ---- Atenuador de un AudioMixer: una raíz con dos grupos, y lo que suena en el segundo baja el primero.
+struct Bytes
+{
+	std::vector<uint8_t> v;
+	Bytes& u32(uint32_t x) { for (int i = 24; i >= 0; i -= 8) v.push_back((uint8_t)(x >> i)); return *this; }
+	Bytes& f32(float x) { union { float f; uint32_t u; } c; c.f = x; return u32(c.u); }
+	Bytes& zeros(uint32_t words) { while (words--) u32(0); return *this; }
+	Bytes& effect(int32_t type, uint32_t group, uint32_t target, uint32_t level, uint32_t first, uint32_t count)
+	{
+		u32((uint32_t)type).u32(group).u32(target).u32(level).u32(0xFFFFFFFFu).u32(0).u32(count);
+		for (uint32_t i = 0; i < count; i++) u32(first + i);
+		return *this;
+	}
+};
+struct Ducking { float threshold, ratio, attack, release, makeup, knee, send, voices; };     // voices: volumen del grupo que manda
+static MuseObject* mixer_new(const Ducking& d)
+{
+	const uint32_t none = 0xFFFFFFFFu;
+	Bytes b;
+	b.zeros(1 + 3 + 3 + 1 + 3 + 1 + 1 + 1);                  // nombre, salida, raíz, instantáneas, la de inicio, umbral, suspender y modo
+	b.u32(3);
+	for (uint32_t i = 0; i < 3; i++) b.u32(i ? 0 : none).u32(2 * i).u32(2 * i + 1).u32(0);
+	b.u32(3);
+	for (uint32_t i = 0; i < 3; i++) b.u32(i + 1).zeros(3);
+	b.u32(4).effect(-2, 1, none, none, 0, 0).effect(-5, 1, none, none, 6, 7).effect(-2, 2, none, none, 0, 0).effect(-3, 2, 1, 13, 0, 0);
+	b.u32(4).zeros(16).u32(1);
+	b.u32(1).u32(7).u32(14);
+	const float values[14] = { 0, 1, 0, 1, d.voices, 1, d.threshold, d.ratio, d.attack, d.release, d.makeup, d.knee, 1, d.send };
+	for (float x : values) b.f32(x);
+	b.zeros(2);
+	b.u32(1).zeros(4);
+	b.zeros(3 + 2);                                          // tres textos y los parámetros expuestos
+	MuseObject* m = muse_object_new(muse_type_by_id(241), 0);
+	MuseReader r;
+	memset((void*)&r, 0, sizeof(r));
+	r.data = b.v.data(); r.size = (uint32_t)b.v.size(); r.object = m->id;
+	CHECK("AudioMixer sintetico leido entero", m->type->read(m, &r) && r.at == r.size);
+	muse_object_publish(m);
+	return m;
+}
+static MixerGroup* group_new(MuseObject* mixer, uint32_t which)
+{
+	MixerGroup* g = (MixerGroup*)muse_object_new(muse_type_by_id(243), 0);
+	g->mixer = mixer->id; g->guid.word[0] = which + 1;
+	muse_object_publish(g);
+	return g;
+}
+static float db_of(float ratio) { return 20 * log10f(ratio); }
+static void ducking()
+{
+	// La voz es una constante de 0,5: -6,02 dB. Con 4 del envío y 2 de su grupo llega a -12,02; pasa 7,98 del umbral y a razón 2 baja 3,99.
+	const Ducking d = { -20, 2, 0.05f, 0.25f, 0, 0, -4, -2 };
+	MuseObject* m = mixer_new(d);
+	MixerGroup *music = group_new(m, 1), *speech = group_new(m, 2);
+	const std::vector<float> tune = sine(440, 48000, 48000 * 4, 2, 0.25f);
+	Node a = node(), b = node(), c = node();
+	call(a.source, "set_clip", "AudioClip", clip_new(tune, 2, 48000));
+	call(a.source, "set_outputAudioMixerGroup", "AudioMixerGroup", muse_managed(music));
+	call(b.source, "set_outputAudioMixerGroup", "AudioMixerGroup", muse_managed(speech));
+	NEAR("volumen del grupo que manda", b.s->path.gain, powf(10, -2 / 20.0f));
+	NEAR("lo que manda", b.s->path.send, powf(10, -6 / 20.0f));
+	CHECK("a quien baja", a.s->path.ducked && a.s->path.send == 0 && !b.s->path.ducked && !c.s->path.ducked && c.s->path.gain == 1);
+	uint32_t at = 0;                                         // bloque de la canción
+	const auto same = [&](const std::vector<float>& v) { for (size_t i = 0; i < v.size(); i++) if (v[i] != s16(tune[(size_t)at * 512 + i])) return false; return true; };
+	play(a);
+	std::vector<float> v = mixed(8);
+	CHECK("sin voz, la cancion sale intacta", same(v)); at += 8;
+	// La voz es una constante conocida: se resta de la mezcla y queda la canción sola.
+	Il2CppObject* loud = clip_new(std::vector<float>(48000, 0.5f), 1, 48000);
+	float one = 1;
+	call(b.source, "PlayOneShot", "AudioClip,Single", loud, &one);
+	const float voice = 0.5f * powf(10, -2 / 20.0f);
+	const auto lowered = [&](const std::vector<float>& w)    // ganancia de la canción en el último bloque, por mínimos cuadrados
+	{
+		double top = 0, low = 0;
+		const size_t from = w.size() - 512, song = (size_t)(at + w.size() / 512 - 1) * 512;
+		for (size_t i = 0; i < 512; i++) { const double x = s16(tune[song + i]); top += x * (w[from + i] - voice); low += x * x; }
+		return db_of((float)(top / low));
+	};
+	v = mixed(1 + 9);                                        // el primer bloque solo mide; los otros nueve son 48 ms de ataque
+	const float early = lowered(v); at += 10;
+	v = mixed(90);
+	const float settled = lowered(v); at += 90;
+	MUSE_LOG("atenuador: %.2f dB a los 48 ms, %.2f en regimen", (double)early, (double)settled);
+	CHECK("ataque", early < -2.2f && early > -2.7f);
+	CHECK("bajada en regimen", fabsf(settled + 3.99f) < 0.03f);
+	mix(1 + 187 - 100); at += 88;                            // se acaba la voz: 187,5 bloques
+	v = mixed(1); at++;
+	v = mixed(47); at += 47;                                 // y 250 ms después
+	float peak = 0;
+	for (size_t i = v.size() - 512; i < v.size(); i++) if (fabsf(tune[(size_t)(at - 1) * 512 + i - (v.size() - 512)]) > 0.2f) peak = db_of(v[i] / s16(tune[(size_t)(at - 1) * 512 + i - (v.size() - 512)]));
+	MUSE_LOG("atenuador: %.2f dB a los 250 ms de callar la voz", (double)peak);
+	CHECK("vuelta", peak < -1.3f && peak > -1.65f);
+	mix(350); at += 350;
+	v = mixed(2);
+	CHECK("en reposo vuelve a salir intacta", same(v)); at += 2;
+	// Sin el AudioMixer no hay quien baje nada.
+	call(b.source, "PlayOneShot", "AudioClip,Single", loud, &one);
+	mix(20); at += 20;
+	muse_object_destroy_now(m, true);
+	mix(1); at++;
+	call(b.source, "Stop");
+	mix(2); at += 2;
+	v = mixed(1);
+	CHECK("sin AudioMixer no queda nada atenuado", same(v));
+	drain();
+	muse_object_destroy_now(a.s->game_object, false); muse_object_destroy_now(b.s->game_object, false); muse_object_destroy_now(c.s->game_object, false);
+	muse_object_destroy_now(music, true); muse_object_destroy_now(speech, true);
+	drain();
+}
+
 // ---- Clips de los datos en flujo, con el descodificador en su hilo
 static AudioClip* load(uint64_t hash, uint32_t channels, uint32_t rate, uint32_t kind, uint32_t least)
 {
@@ -463,6 +574,7 @@ int main()
 	muse_step(2, "remuestreo y vuelta"); resample();
 	muse_step(3, "varias voces"); many();
 	muse_step(4, "espectro"); analysis();
+	muse_step(5, "atenuador"); ducking();
 	read_clip_files();
 	FILE* f = clip_files.empty() ? NULL : fopen("datos/tipos.mue", "rb");
 	if (clip_files.empty()) MUSE_LOG("sin clips.txt: no se prueban los clips en flujo ni la salida");
@@ -472,9 +584,9 @@ int main()
 		uint8_t* types = (uint8_t*)muse_alloc(size, MUSE_MEM_SERIAL);
 		CHECK("esquemas", fread(types, 1, size, f) == (size_t)size && muse_schemas_open(types, size) && muse_file_mount("datos"));
 		fclose(f);
-		muse_step(5, "flujo en memoria"); streams(CLIP_MEMORY, "memoria");
-		muse_step(6, "flujo del archivo"); streams(CLIP_FILE, "archivo");
-		muse_step(7, "salida"); live();
+		muse_step(6, "flujo en memoria"); streams(CLIP_MEMORY, "memoria");
+		muse_step(7, "flujo del archivo"); streams(CLIP_FILE, "archivo");
+		muse_step(8, "salida"); live();
 	}
 	else failures++;
 	muse_module_audio.shutdown();

@@ -286,7 +286,21 @@ void object_forget(MuseId id)
 	if (muse_series_locate(id, &s, &object) && series_extra(s)->state[object] == STATE_LOADED) series_extra(s)->state[object] = STATE_NONE;
 }
 
-void datos_counts(uint32_t* pack_count, uint32_t* series, uint32_t* bytes) { *pack_count = packs.count; *series = series_open.count; *bytes = idle_bytes; }
+// Las mismas cuentas con las que reserva pack_load.
+void datos_counts(DatosCounts* out)
+{
+	DatosLock lock(&datos_tables);
+	out->packs = packs.count; out->series = series_open.count; out->loose_bytes = idle_bytes;
+	out->metadata_bytes = 0; out->table_bytes = packs.count * sizeof(MusePack);
+	for (uint32_t i = 0; i < packs.count; i++) out->metadata_bytes += packs[i]->mub.meta_size;
+	for (uint32_t i = 0; i < series_open.count; i++)
+	{
+		const MuseSeries* s = series_open[i];
+		const SeriesExtra* e = series_extra(s);
+		out->table_bytes += sizeof(MuseSeries) + sizeof(SeriesExtra) + e->block_count * sizeof(uint8_t*) + e->object_count * sizeof(uint16_t)
+			+ mub_u32(s->record + 32) * sizeof(SeriesLink) + mub_u32(s->record + 24) * sizeof(SeriesType);
+	}
+}
 
 // ---- Paquetes
 namespace
@@ -302,12 +316,21 @@ void pack_free(MusePack* p)
 	for (uint32_t i = 0; i < p->series_count; i++)
 	{
 		const SeriesExtra* e = series_extra(&p->series[i]);
-		muse_free(p->series[i].ids); muse_free(p->series[i].blocks); muse_free(e->state); muse_free(e->links); muse_free(e->types);
+		muse_free(p->series[i].blocks); muse_free(e->state); muse_free(e->links); muse_free(e->types);
 	}
 	muse_free(p->series);
 	muse_free((void*)p->mub.meta);
 	muse_file_close(p->file);
 	muse_free(p);
+}
+
+// Bytes [from, from + size) del archivo: los que ya trajo la primera lectura se copian de ella.
+bool meta_read(uint32_t file, const uint8_t* first, uint32_t have, uint32_t from, uint8_t* to, uint32_t size)
+{
+	uint32_t n = from < have ? have - from : 0;
+	if (n > size) n = size;
+	if (n != 0) memcpy(to, first + from, n);
+	return n == size || muse_file_read(file, from + n, to + n, size - n);
 }
 
 MusePack* pack_load(uint64_t hash)
@@ -316,19 +339,26 @@ MusePack* pack_load(uint64_t hash)
 	if (file == MUSE_FILE_NONE) return NULL;
 	const uint32_t size = muse_file_size(file);
 	// Con la primera lectura entran la cabecera y, casi siempre, todas las tablas: un salto de disco menos.
-	uint32_t have = size < 16384 ? size : 16384;
-	uint8_t* meta = (uint8_t*)muse_alloc(have, MUSE_MEM_FILE);
+	const uint32_t have = size < 16384 ? size : 16384;
+	uint8_t *first = (uint8_t*)muse_alloc(have, MUSE_MEM_FILE), *meta = NULL;
 	MusePack* p = NULL;
-	if (have >= MUB_HEADER && muse_file_read(file, 0, meta, have) && memcmp(meta, "MUB1", 4) == 0)
+	if (have >= MUB_HEADER && muse_file_read(file, 0, first, have) && memcmp(first, "MUB1", 4) == 0)
 	{
-		const uint32_t want = mub_u32(meta + 12);
+		const uint32_t want = mub_u32(first + 12);
 		if (want >= MUB_HEADER && want <= size)
 		{
-			meta = (uint8_t*)muse_realloc(meta, want, MUSE_MEM_FILE);
+			// La precarga no se trae: se lee hasta ella y después lo que la sigue, que son las cadenas.
+			uint32_t cut;
+			const uint32_t spare = mub_preload(first, &cut), kept = want - spare;
+			if (spare == 0) cut = want;
+			meta = (uint8_t*)muse_alloc(kept, MUSE_MEM_FILE);
 			p = (MusePack*)muse_alloc(sizeof(MusePack), MUSE_MEM_FILE);
-			if ((want > have && !muse_file_read(file, have, meta + have, want - have)) || !mub_open(&p->mub, meta, want) || p->mub.file_size != size) { muse_free(p); p = NULL; }
+			bool ok = meta_read(file, first, have, 0, meta, cut);
+			if (ok && spare != 0) { ok = meta_read(file, first, have, cut + spare, meta + cut, kept - cut); mub_drop_preload(meta, cut, spare); }
+			if (!ok || !mub_open(&p->mub, meta, kept) || p->mub.file_size != size) { muse_free(p); p = NULL; }
 		}
 	}
+	muse_free(first);
 	if (p == NULL) { muse_warn_once("archivo horneado roto", NULL); muse_free(meta); muse_file_close(file); return NULL; }
 	const uint32_t n = mub_head(&p->mub, 44);
 	p->file = file; p->hash = hash; p->series_count = n;
@@ -343,7 +373,6 @@ MusePack* pack_load(uint64_t hash)
 		s->is_scene = (flags & 1) != 0; s->is_shared = (flags & 2) != 0;
 		e->object_count = mub_u32(s->record + 16); e->block_count = mub_u32(s->record + 40);
 		e->name_hash = muse_hash32(s->name, (uint32_t)strlen(s->name), true);
-		s->ids = (MuseId*)muse_alloc(e->object_count * sizeof(MuseId), MUSE_MEM_FILE);
 		s->blocks = (uint8_t**)muse_alloc(e->block_count * sizeof(uint8_t*), MUSE_MEM_FILE);
 		e->state = (uint16_t*)muse_alloc(e->object_count * sizeof(uint16_t), MUSE_MEM_FILE);
 		e->links = (SeriesLink*)muse_alloc(mub_u32(s->record + 32) * sizeof(SeriesLink), MUSE_MEM_FILE);

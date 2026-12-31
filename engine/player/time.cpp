@@ -87,6 +87,7 @@ float muse_Time_get_unscaledTime() { return (float)(fixed() ? muse_clock.fixed_u
 float muse_Time_get_unscaledDeltaTime() { return fixed() ? fixed_unscaled_delta() : muse_clock.unscaled_delta; }
 float muse_Time_get_fixedTime() { return (float)muse_clock.fixed_time; }
 float muse_Time_get_fixedUnscaledTime() { return (float)muse_clock.fixed_unscaled_time; }
+float muse_Time_get_fixedUnscaledDeltaTime() { return fixed_unscaled_delta(); }
 float muse_Time_get_fixedDeltaTime() { return muse_clock.fixed_delta; }
 float muse_Time_get_smoothDeltaTime() { return muse_clock.smooth_delta; }
 float muse_Time_get_maximumDeltaTime() { return muse_clock.maximum_delta; }

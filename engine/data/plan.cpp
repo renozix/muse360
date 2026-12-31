@@ -4,12 +4,14 @@
 #include "muse_value.h"
 #include "il2cpp-class-internals.h"
 #include "il2cpp-tabledefs.h"
+#include <stdio.h>
 
 namespace
 {
 enum { MAX_DEPTH = 7, HEADER = 8, BUCKETS = 1024 };      // HEADER: cabecera de objeto; en una estructura sin caja no está
 struct PlanEntry : PlanFull { PlanEntry* next; uint32_t node; bool receives, constructed; const MethodInfo* constructor; };
 PlanEntry* buckets[BUCKETS];
+enum { UNMATCHED_NAMED = 64 };                           // con datos de otra versión serían miles: los demás van en un solo aviso
 uint32_t unmatched;
 pthread_mutex_t plans_lock;
 Il2CppClass *object_base, *serialize_field, *fixed_buffer, *receiver;
@@ -212,6 +214,13 @@ uint32_t instance_fields(Il2CppClass* k)
 
 const PlanEntry* plan_build(Il2CppClass* k, uint64_t schema, uint32_t first, uint32_t node);
 
+void unmatched_add(Il2CppClass* k, const char* field)
+{
+	char text[80];
+	snprintf(text, sizeof(text), "%s.%s", il2cpp_class_get_name(k), field);
+	muse_warn_once("campo de datos sin sitio en la clase", unmatched++ < UNMATCHED_NAMED ? text : NULL);
+}
+
 // Completa el campo a partir de su forma. schema 0: sin nodos. Devuelve false si los datos no casan con la clase.
 bool field_build(MusePlanField* f, const Shape& s, uint64_t schema, uint32_t first, uint32_t node, uint8_t* copy, bool* align)
 {
@@ -357,7 +366,7 @@ const PlanEntry* plan_build(Il2CppClass* k, uint64_t schema, uint32_t first, uin
 			{
 				memset(&f, 0, sizeof(f));
 				f.kind = MUSE_FIELD_SKIP; f.op = n.op; f.node = (uint16_t)j;
-				if (node != 0 || child >= 4) { unmatched++; muse_warn_once("campo de datos sin sitio en la clase", NULL); }
+				if (node != 0 || child >= 4) unmatched_add(k, n.name);
 			}
 			f.name = n.name;
 			draft_push(&d, f, copy, align);

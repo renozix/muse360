@@ -19,6 +19,8 @@ struct MuseGame
 	bool (*holds)(const MuseMonoBehaviour* script);
 	void (*release)(MuseMonoBehaviour* script);
 
+	void (*unloaded)();                                  // después de soltar una escena y destruir lo suyo
+
 	// Diagnóstico
 	const char* (*status)(char* out, size_t size);       // una línea corta con lo que hay en pantalla
 	void (*dump)();                                      // lo propio del juego, detrás de muse_ui_dump

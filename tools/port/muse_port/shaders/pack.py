@@ -12,7 +12,7 @@ from ..errors import need
 NONE = 0xFFFFFFFF
 # La consola dibuja por la vía directa: ni aplazado, ni horneado de luces, ni estéreo, ni instancias.
 SKIPPED_MODES = {"deferred", "prepassbase", "prepassfinal", "meta"}
-SKIPPED_KEYWORDS = {"STEREO_INSTANCING_ON", "STEREO_MULTIVIEW_ON", "UNITY_SINGLE_PASS_STEREO", "INSTANCING_ON"}
+SKIPPED_KEYWORDS = {"STEREO_INSTANCING_ON", "STEREO_MULTIVIEW_ON", "UNITY_SINGLE_PASS_STEREO", "INSTANCING_ON", "PROCEDURAL_INSTANCING_ON"}
 NORMAL_PASS, USE_PASS = 0, 1
 QUEUES = {"background": 1000, "geometry": 2000, "alphatest": 2450, "geometrylast": 2500, "transparent": 3000, "overlay": 4000}
 CHANNELS = {"POSITION": 0, "NORMAL": 1, "TANGENT": 2, "COLOR": 3, "TEXCOORD": 4}
@@ -35,8 +35,8 @@ def floats(*values):
     return struct.pack(">%df" % len(values), *values)
 
 
-def program(translated, compiled, container):
-    """Program con lo que dejaron translate y compile."""
+def program(translated, compiled, container, table=()):
+    """Program con lo que dejaron translate y compile. table son los registros del bloque de constantes con un valor fijo."""
     pixel, constants, inputs, textures = translated
     literals = [need["literal"] for need in compiled["needs"] if "literal" in need]
     base, samplers = 0, {}
@@ -47,6 +47,7 @@ def program(translated, compiled, container):
             literals.append((register, (1.0,)))
         elif kind.startswith("sampler"):
             samplers[binding] = register
+    literals += [(base + register, value) for register, value in sorted(dict(table).items())]
     return Program(pixel, container, base, constants, literals, [need["loop"] for need in compiled["needs"] if "loop" in need], inputs, textures, samplers)
 
 
@@ -60,6 +61,39 @@ def drawn(p):
     if p["type"] != NORMAL_PASS or light_mode(p) in SKIPPED_MODES:
         return []
     return [one for one in p["programs"] if not SKIPPED_KEYWORDS & set(one["keywords"])]
+
+
+# Palabras clave que pone el propio motor en cada dibujo (keyword_active, engine/xenos/xenos_material.cpp).
+ENGINE_KEYWORDS = {"UNITY_UI_CLIP_RECT", "ETC1_EXTERNAL_ALPHA", "DIRECTIONAL", "LIGHTPROBE_SH"}
+
+
+def in_code(word, code):
+    """Si word es una constante de texto de unos ensamblados: longitud en bytes más uno, y el texto en UTF-16 (ECMA-335, II.24.2.4)."""
+    size = 2 * len(word) + 1
+    return (bytes([size]) if size < 0x80 else struct.pack(">H", 0x8000 | size)) + word.encode("utf-16-le") in code
+
+
+def reachable_words(shaders, materials, code):
+    """Las palabras clave que se pueden llegar a activar: las del motor, las de algún material y las que nombra el código del juego."""
+    every = {word for shader in shaders for sub in shader["subs"] for p in sub["passes"] for one in p["programs"] for word in one["keywords"]}
+    return {word for word in every if word in ENGINE_KEYWORDS or word in materials or in_code(word, code)}
+
+
+def prune(shaders, words):
+    """Quita las variantes que no pueden salir y devuelve cuántas.
+
+    variant_find (xenos_material.cpp) elige la que más palabras activas aprovecha y castiga cada palabra inactiva. Una variante que pide
+    una palabra que nadie activa pierde siempre contra la misma sin esa palabra: si esa otra existe, la primera sobra."""
+    gone, seen = 0, set()
+    for p in (p for shader in shaders for sub in shader["subs"] for p in sub["passes"]):
+        if id(p) in seen:                      # con UsePass, varios sombreadores comparten el pase
+            continue
+        seen.add(id(p))
+        have = {(one["stage"], frozenset(one["keywords"])) for one in drawn(p)}
+        kept = [one for one in p["programs"] if words.issuperset(one["keywords"]) or (one["stage"], frozenset(words.intersection(one["keywords"]))) not in have]
+        gone += len(p["programs"]) - len(kept)
+        p["programs"] = kept
+    return gone
 
 
 def queue(shader):
@@ -197,6 +231,15 @@ def own_shader(title, vertex, pixel):
     return {"name": title, "bytes": 0, "fallback": "", "props": [], "subs": [{"tags": [], "lod": 0, "passes": [one]}]}
 
 
+def last_fallback(shader, named):
+    """El sombreador de reserva, saltando los que no tienen ningún programa: el motor solo mira un paso (render_shader_load)."""
+    name, seen = shader["fallback"], set()
+    while name in named and name not in seen and not any(p["programs"] for sub in named[name]["subs"] for p in sub["passes"]):
+        seen.add(name)
+        name = named[name]["fallback"] or name
+    return name
+
+
 def pack(shaders, programs):
     """(shaders.bin, Library). shaders es {sha1: sombreador} y programs, {sha: Program}, con los nuestros por su archivo."""
     library = Library(programs)
@@ -205,6 +248,7 @@ def pack(shaders, programs):
     for digest, title, vertex, pixel in OWN:
         library.shader(digest, own_shader(title, vertex, pixel))
     need(len({digest[:8] for digest in shaders}) == len(shaders), "dos sombreadores distintos empiezan por la misma huella")
+    named = {shader["name"]: shader for shader in shaders.values()}
     for digest, shader in shaders.items():
-        library.shader(digest, shader)
+        library.shader(digest, {**shader, "fallback": last_fallback(shader, named)})
     return library.finish(), library

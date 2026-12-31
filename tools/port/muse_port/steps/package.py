@@ -20,7 +20,7 @@ from ..errors import need
 
 TITLE = "prepara la carpeta para la consola"
 NEEDS = ["content", "metadata", "fold"]
-PROGRAM, FOLDERS, NAME = "default.xex", ("Data", "datos"), "muse360"
+PROGRAM, FOLDERS = "default.xex", ("Data", "datos")
 CLUSTER, MARGIN = 64 << 10, 16 << 20
 REMOVABLE = 2                                               # lo que dice GetDriveType de una memoria USB
 
@@ -152,9 +152,10 @@ def mirror(run, target, log):
 
 
 def copy_to_usb(ctx, drive):
+    name = "muse360" + ctx.suffix                           # cada versión en su carpeta: pueden convivir en la misma memoria
     letter = drive.strip().rstrip(":\\/").upper()
     need(re.fullmatch(r"[A-Z]", letter), "indica solo la letra de la unidad, por ejemplo F")
-    need(sys.platform == "win32", "esta orden es para Windows; copia", ctx.run, "a mano en una carpeta", NAME)
+    need(sys.platform == "win32", "esta orden es para Windows; copia", ctx.run, "a mano en una carpeta", name)
     kind = ctypes.windll.kernel32.GetDriveTypeW(letter + ":\\")
-    need(kind == REMOVABLE, "la unidad %s no es una memoria extraíble. Para otro disco, copia a mano %s en una carpeta %s" % (letter, ctx.run, NAME))
-    mirror(ctx.run, Path(letter + ":\\") / NAME, ctx.log)
+    need(kind == REMOVABLE, "la unidad %s no es una memoria extraíble. Para otro disco, copia a mano %s en una carpeta %s" % (letter, ctx.run, name))
+    mirror(ctx.run, Path(letter + ":\\") / name, ctx.log)

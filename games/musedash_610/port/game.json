@@ -1,0 +1,19 @@
+{
+ "title": "Muse Dash 360",
+ "title_id": "4D553631",
+ "unity_editor": "2019.4.41f1",
+ "unity_data": "2019.4.41f1",
+ "data_platform": 2,
+ "default_resources": {"unity": "2019.4.38f1", "platform": 2},
+ "copy": {"files": 5635, "bytes": 4919853508},
+ "addressables": "1.21.20",
+ "trim_unlisted": true,
+ "compile": {
+  "fast": ["PeroTools2.Resources", "PeroTools2.UIQueen", "PeroTools2.FSM", "UniTask", "MoreEffectiveCoroutines", "PeroString", "FancyScrollView", "Assembly-CSharp", "Assembly-CSharp-firstpass", "DOTween", "GenericMethods", "Newtonsoft.Json", "PeroTools2", "PeroTools2.Account", "PeroTools2.Audio",
+   "PeroTools2.GeneralLocalization", "PeroTools2.Pool", "PeroTools2.UI", "Sirenix.OdinInspector.Attributes", "Sirenix.OdinInspector.CompatibilityLayer",
+   "Sirenix.Serialization", "Sirenix.Serialization.AOTGenerated", "Sirenix.Serialization.Config", "Sirenix.Utilities", "System.Core", "UniRx", "Unity.Addressables",
+   "Unity.ResourceManager", "UnityEngine.CoreModule", "UnityEngine.UI", "mscorlib", "spine-unity"],
+  "fast_generics": ["System.Collections.Generic.Dictionary`2<System.Int32,", "System.Collections.Generic.Dictionary`2<System.Object,", "System.Collections.Generic.List`1<System.Object>"]
+ },
+ "steam": {"app": "774171", "depot": "774173", "manifest": "4207262776728149566"}
+}

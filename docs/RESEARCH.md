@@ -206,7 +206,7 @@ Investigado el 2026-12-24 con cinco líneas en paralelo, cada una revisada por u
 | IL recuperado de IL2CPP | la versión publicada de Cpp2IL (`.21`) es un relleno. La rama de desarrollo genera IL desde el 2026-06-07 | medida en la sección 11: el 45,8 % de los cuerpos del juego sale sin avisos de la herramienta, y es el 6,4 % del código. No hay regiones `try/catch/finally`, llamadas virtuales ni conversiones de tipo. No sirve como fuente de código a corto plazo |
 | Recompilar el x86-64 a PowerPC | sin precedente. El único port por recompilación estática encontrado (isaac360) parte de un ejecutable x86 de 32 bits sin runtime gestionado | arrastra la biblioteca de .NET, el recolector y el runtime de IL2CPP, con punteros de 64 bits sobre una consola de 32 |
 
-La compilación Mono daría un port fiel de la versión de diciembre de 2021, no de la actual: faltan cinco años de contenido, y su código no se puede combinar con los datos de hoy.
+La compilación Mono daría un port fiel de la versión de diciembre de 2021, no de la actual: faltan cinco años de contenido, y su código no se puede combinar con los datos de hoy. Para la actual hay otra vía, que se encontró después: la compilación para macOS (sección 14).
 
 ### Cómo están hechos los ports existentes
 
@@ -534,3 +534,27 @@ Leído en el IL y en los datos de la compilación de 2021 por dos vías, con un 
 - **Jugar.** El botón de una canción consulta un DLC antes de mirar cuál es, sin capturar la excepción: sin biblioteca no se abre ninguna canción, tampoco las gratuitas.
 - **Plataforma.** Con el valor de Xbox 360 en `Application.platform` el juego no crea mando.
 
+## 14. Port directo: la 6.10 para macOS también es de Mono
+
+Hecho del 2026-12-29 al 2026-12-30. Todo lo que aquí corre, corre en Xenia: nada de esta versión se ha ejecutado en una consola.
+
+### La copia
+
+- En Windows el juego pasó a IL2CPP en diciembre de 2021 (sección 10). La compilación para macOS no: la 6.10.0 trae la carpeta `Managed` con los ensamblados de C#, sin cifrar. No hace falta recuperar código.
+- Son 5 635 archivos y 4 919 853 508 bytes, de Unity 2019.4.41f1, la misma versión del editor que ya usaban las herramientas. La entrega el cliente de Steam a la cuenta dueña del juego, como la de 2021.
+- Sus sombreadores son de Metal. Los de Direct3D 11 se toman de la copia de Windows instalada, que era la 6.9.0. Se comparan propiedades, pases, estado, variantes, constantes y texturas, y coinciden en todos; solo falta uno que Unity pone únicamente en macOS.
+
+### Qué cambia respecto a la de 2021
+
+| | 2021 | 6.10 |
+|---|---|---|
+| Archivos `.cpp` generados, con los recortes de hoy | 476 | 585 |
+| `default.xex` | 70,4 MB | 90,3 MB |
+| Carpeta para la consola | 0,8 GB | 1,84 GB |
+| Canciones gratuitas | 61 | 74 |
+
+Los cambios al código se vuelven a hacer para cada compilación, porque guardan posiciones y huellas. Dos de los de 2021 sobran en la 6.10, y hay seis nuevos: sin Steam, sin apagar el recolector, sin archivos de registro, plataforma de la biblioteca de mandos, elegir portada en las pruebas y esperas de red.
+
+### Memoria
+
+Al principio cada canción dejaba unos 3 MB que no volvían, y la memoria se agotaba tras unas trece. Eran cuatro causas: paneles destruidos que seguían apuntados a los gestores de sucesos del juego, esperas por datos de red que no llegan, recursos pedidos varias veces y devueltos una, y entradas muertas en la lista de recursos cargados. Con todas tapadas, tras 16 partidas seguidas con un límite de 360 MiB quedan 47 MB libres; antes quedaban 11. Ese límite se calculó con registros de la consola de la versión de 2021, y falta confirmarlo con esta.

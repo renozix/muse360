@@ -34,11 +34,11 @@ Hace falta además lo que se genera en cada equipo, que no se publica nunca porq
 | `bridge/` | apoyo de las llamadas entre C# y el motor |
 | `objects/` | objetos, jerarquía, escenas, guiones, corrutinas, `Instantiate` y limpieza de recursos |
 | `data/` | archivos, hilos de carga, AssetBundle, Resources, serialización y JSON |
-| `player/` | arranque, fotograma, tiempo, entrada, guardado, red sin conexión y diagnóstico |
-| `render/` | cámara, texturas, materiales, mallas y sprites |
+| `player/` | arranque, fotograma, sistemas que C# añade al bucle (`PlayerLoop`), tiempo, entrada, guardado, red sin conexión y diagnóstico |
+| `render/` | cámara, texturas, materiales, mallas (también con huesos), sprites, grupos de orden (`SortingGroup`), líneas y estelas |
 | `xenos/` | la GPU de la consola; es lo único que la conoce |
 | `ui/` | Canvas, fuentes y texto |
-| `animation/`, `particles/`, `audio/`, `physics/` | lo que dice su nombre; la física solo tiene cajas y rayos |
+| `animation/`, `particles/`, `audio/`, `physics/` | lo que dice su nombre; la física solo tiene cajas, esferas y rayos, y el mezclador de sonido solo el volumen de cada grupo |
 | `serialization/` | comparación rápida de patrones de texto |
 | `<carpeta>/tests/` | pruebas que corren en la consola o en Xenia con datos inventados |
 | `tools/` | `gaps.py`, los huecos de arriba, y `pack_data.py`, que junta los datos ya convertidos en un solo archivo |
@@ -63,6 +63,8 @@ El motor no puede nombrar clases de un juego. Si hace falta una excepción para 
 ## Fotograma
 
 `MusePhase` ([`muse_player.h`](include/muse_player.h)) da el orden: tiempo, red, integración de cargas, entrada, pasos fijos, `Update`, corrutinas, continuaciones de `await`, animación, partículas, `LateUpdate`, destrucciones, interfaz, sonido, dibujo, fin de fotograma, presentación y memoria. Los nombres son los de `UnityEngine.PlayerLoop`.
+
+`PlayerLoop.SetPlayerLoop` guarda los sistemas de C# y los llama antes o después del trabajo de su fase. Los propios del motor aparecen en la lista como una sola entrada por fase: se pueden mover, pero no quitar.
 
 El dibujo no recibe avisos cuando algo se mueve: compara `MuseTransform::version` una vez por fotograma.
 

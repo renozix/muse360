@@ -1,0 +1,19 @@
+{
+ "why": "La biblioteca de mandos se compiló para macOS: su parte propia llama a bibliotecas de Apple, no recoge el fallo y se quedaba sin arrancar. El motor hace de Windows, así que se le dice Windows: su parte de macOS no se usa y lee los mandos con la entrada de Unity, con la numeración de Windows, como en la versión de 2021.",
+ "changes": [
+  {
+   "name": "InputManager_DetectPlatform",
+   "sha256": "ba1e56a2fab6765bb6ac949494bada8d8b5f475b4d4be9b7add852c7b6c9d00c",
+   "edits": [
+    {
+     "line": 39,
+     "column": 91,
+     "cut": 3,
+     "put": [
+      "1); /* muse360: como Windows */"
+     ]
+    }
+   ]
+  }
+ ]
+}

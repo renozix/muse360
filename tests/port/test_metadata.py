@@ -124,9 +124,10 @@ const Il2CppType d_0_0_0 = { NULL, 0, IL2CPP_TYPE_I8, 0, 0, 0 };
             defaults.spans(self.tables(values), types, {})
 
     def test_unknown_width(self):
-        for line in ("One.dll\t1\t8\tIntPtr\t0\t", "One.dll\t1\t8\tInt32,Byte\t0\t", "One.dll\t1\t8\tInt32\t1\t", "One.dll\t1\t8\t\t0\t"):
+        for line in ("One.dll\t1\t8\tIntPtr\t0\t", "One.dll\t1\t8\tInt32,Byte\t0\t", "One.dll\t1\t8\tInt32\t1\t", "One.dll\t1\t8\t\t1\t"):
             with self.assertRaises(PortError):
                 defaults.constant_arrays(line)
+        self.assertEqual(defaults.constant_arrays("One.dll\t1\t8\t\t0\t"), {("One.dll", 1): (8, 1)})     # si nadie la lee, da igual
 
     def test_unicode_levels(self):
         first, middle = 0x1100, 16      # el primer nivel tiene una entrada por cada 256 caracteres; aquí todas van al mismo bloque
