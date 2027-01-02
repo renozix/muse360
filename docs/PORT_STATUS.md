@@ -48,7 +48,7 @@ Al 2027-01-02 solo se ha probado en Xenia, con la memoria limitada para imitar l
 | Código del juego convertido a PowerPC | compila y enlaza entero | 100 % |
 | Datos y canciones gratuitas (74) | convertidos y comprobados | 98 % |
 | Menús | recorridos en el emulador, también la búsqueda de canciones; el teclado de la consola falta verlo en una | 96 % |
-| Canciones | 71 de las 74 tocadas enteras en el emulador; las otras tres no salen en la lista | 95 % |
+| Canciones | 70 de las 74 tocadas enteras en el emulador; las otras cuatro no salen en la lista | 95 % |
 | Efectos y sonido | falta compararlos en todos los escenarios | 86 % |
 | Memoria y rendimiento en la consola | sin probar | 60 % |
 
@@ -57,7 +57,7 @@ Sumado todo, cerca del 87 %. También son estimaciones; el gráfico del README e
 Lo comprobado en el emulador entre el 2026-12-30 y el 2027-01-02:
 
 - 16 partidas seguidas en modo automático, todas al 100 % y sin cierres, con la memoria limitada a 360 MiB. Al final quedaban 47 MB libres.
-- 71 canciones gratuitas, cada una hasta los resultados, en una dificultad y en tandas de hasta 12 seguidas. Las otras tres (0-55, 0-57 y 0-59) están en los datos, pero el juego no las enseña en la lista y no se conoce el motivo.
+- 70 canciones gratuitas, cada una hasta los resultados, en una dificultad y en tandas de hasta 12 seguidas. Las otras cuatro (0-53, 0-55, 0-57 y 0-59) están en los datos, pero el juego no las enseña en la lista y no se conoce el motivo.
 - Buscar una canción: A abre el teclado de la consola, la lista se filtra y X borra lo escrito. Xenia acepta el texto sin enseñar la ventana.
 - 40 veces seguidas entrar en una canción y salir por el menú de pausa, con diez canciones, sin excepciones.
 - El tutorial se aprueba con pulsaciones de mando simuladas.
