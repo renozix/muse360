@@ -2,6 +2,12 @@
 
 Todo lo que cambia para quien usa el proyecto. Las versiones siguen [SemVer](https://semver.org/lang/es/): mientras la primera cifra sea 0, un cambio incompatible sube la segunda.
 
+## 0.4.0 (2027-01-02)
+
+### Novedades
+
+- Abrir el teclado de la consola en los campos de texto ([#19](https://github.com/RenoZix/muse360/pull/19))
+
 ## 0.3.0 (2026-12-31)
 
 ### Novedades
