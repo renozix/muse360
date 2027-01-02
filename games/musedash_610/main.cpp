@@ -21,6 +21,7 @@
 //   guion=hasta:PnlHome:A:120;A;espera:PnlStage;foto:lista  prueba: visita paneles esperando por lo que hay en pantalla y sale al acabar;
 //                      varias líneas se suman y manda sobre pulsa y recorre (los pasos se explican en tour.cpp)
 //   portada=12         prueba: pantalla de bienvenida que se enseña, por su índice (el recurso lleva uno más: 38 es la welcome_39), en vez de la del juego
+//   teclado=texto      prueba: el teclado de la consola sale ya con ese texto; Xenia, sin nadie delante, lo acepta
 //   golpea=2700-3700:20:14  de un fotograma a otro, aprieta las dos notas cada 20 durante 14: para ver una canción sin jugarla
 //   machaca=1300:3     prueba: con recorre, desde ese fotograma de la canción apaga el modo automático y alterna A y arriba cada tantos
 //   tiron=30           anota como tirón los fotogramas desde esos milisegundos (120 si no se dice)
@@ -142,6 +143,7 @@ static void read_options(MuseStart* start, char* folder, size_t folder_size)
 		else if (!strcmp(line, "preguntar")) start->ask_save = atoi(value) != 0;
 		else if (!strcmp(line, "capturas")) for (char* n = value; n != NULL && capture_count < 32; n = strchr(n, ',') ? strchr(n, ',') + 1 : NULL) captures[capture_count++] = (uint32_t)strtoul(n, NULL, 10);
 		else if (!strcmp(line, "perfil")) { if (atoi(value) != 0) muse_profile_start(); }
+		else if (!strcmp(line, "teclado")) { static char answer[128]; snprintf(answer, sizeof(answer), "%s", value); muse_keyboard_answer = answer; }
 		else if (!strcmp(line, "golpea")) { unsigned v[4] = { 0, 0, 0, 0 }; if (sscanf(value, "%u-%u:%u:%u", &v[0], &v[1], &v[2], &v[3]) == 4) { beat_from = v[0]; beat_to = v[1]; beat_every = v[2]; beat_hold = v[3]; } }
 		else if (!strcmp(line, "foto")) photo = atoi(value) != 0;
 		else if (!strcmp(line, "machaca")) { unsigned v[2] = { 0, 0 }; if (sscanf(value, "%u:%u", &v[0], &v[1]) == 2) { mash_from = v[0]; mash_every = v[1]; } }

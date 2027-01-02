@@ -88,6 +88,7 @@ extern char muse_heap_names[160];                        // y de estas clases, s
 void muse_heap_census(const char* when);
 void muse_who(int mode);                                 // prueba: quién tiene la memoria de malloc (player/allocations.cpp)
 void muse_input_script(uint16_t buttons);                // diagnóstico: mando simulado en el primer puerto
+extern const char* muse_keyboard_answer;                // prueba: lo que trae ya escrito el teclado de la consola
 extern bool muse_ui_dump_detail;                         // además, de cada botón, sus campos y quién lo usa: segundos por botón en la consola
 void muse_ui_dump();                                     // diagnóstico: raíces activas y botones que se podrían pulsar
 

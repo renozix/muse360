@@ -41,30 +41,31 @@ En esa misma prueba, abrir algunos menús paraba el juego: de la pantalla inicia
 
 ## Versión 6.10
 
-Al 2026-12-30 solo se ha probado en Xenia, con la memoria limitada para imitar la de la consola. Xenia no sirve para dar por buenos los tiempos, la memoria ni el sonido: eso queda pendiente de una consola.
+Al 2027-01-02 solo se ha probado en Xenia, con la memoria limitada para imitar la de la consola. Xenia no sirve para dar por buenos los tiempos, la memoria ni el sonido: eso queda pendiente de una consola.
 
 | Parte | Qué se sabe y qué falta | Hecho |
 |---|---|---|
 | Código del juego convertido a PowerPC | compila y enlaza entero | 100 % |
 | Datos y canciones gratuitas (74) | convertidos y comprobados | 98 % |
-| Menús | recorridos en el emulador; falta el teclado para buscar canciones | 94 % |
-| Canciones | 16 partidas completas de 15 canciones; faltan las demás | 88 % |
+| Menús | recorridos en el emulador, también la búsqueda de canciones; el teclado de la consola falta verlo en una | 96 % |
+| Canciones | 70 de las 74 tocadas enteras en el emulador; las otras cuatro no salen en la lista | 95 % |
 | Efectos y sonido | falta compararlos en todos los escenarios | 86 % |
 | Memoria y rendimiento en la consola | sin probar | 60 % |
 
-Sumado todo, cerca del 85 %. También son estimaciones; el gráfico del README es el de la versión de 2021.
+Sumado todo, cerca del 87 %. También son estimaciones; el gráfico del README es el de la versión de 2021.
 
-Lo comprobado en el emulador el 2026-12-30:
+Lo comprobado en el emulador entre el 2026-12-30 y el 2027-01-02:
 
 - 16 partidas seguidas en modo automático, todas al 100 % y sin cierres, con la memoria limitada a 360 MiB. Al final quedaban 47 MB libres.
+- 70 canciones gratuitas, cada una hasta los resultados, en una dificultad y en tandas de hasta 12 seguidas. Las otras cuatro (0-53, 0-55, 0-57 y 0-59) están en los datos, pero el juego no las enseña en la lista y no se conoce el motivo.
+- Buscar una canción: A abre el teclado de la consola, la lista se filtra y X borra lo escrito. Xenia acepta el texto sin enseñar la ventana.
 - 40 veces seguidas entrar en una canción y salir por el menú de pausa, con diez canciones, sin excepciones.
 - El tutorial se aprueba con pulsaciones de mando simuladas.
 - La partida de PC se importa y sigue ahí al volver a arrancar.
 
 Fallos conocidos:
 
-- El campo de búsqueda no se puede rellenar: falta el teclado de la consola.
 - Las texturas grandes se cargan de una vez y pueden dar tirones cortos.
 - Una vez, al volver a la lista de canciones, no se pudo crear una casilla de la tienda. No se ha repetido y no se conoce la causa.
-- Después de una de las canciones queda anotada una excepción que no cierra el juego.
+- Al volver a la lista, alguna textura puede no caber en memoria en el primer intento y se pide otra vez en el fotograma siguiente.
 - En Xenia, a los 40 minutos la imagen se queda congelada: el emulador agota la memoria gráfica del PC. El juego sigue por debajo.

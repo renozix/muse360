@@ -82,7 +82,7 @@ Il2CppObject* muse_managed(MuseObject* object)
 {
 	if (object == NULL || !(object->flags & MUSE_OBJECT_PUBLISHED)) return NULL;
 	if (object->root != 0) return muse_root_get(object->root);
-	if (object->flags & MUSE_OBJECT_DESTROYING) return NULL;
+	// También si se está destruyendo: OnDisable y OnDestroy pueden ser los primeros en pedir su GameObject.
 	Il2CppClass* klass = native_class(object);
 	if (klass == NULL) { muse_warn_once("objeto sin clase gestionada", object->type->name); return NULL; }
 	Il2CppObject* managed = il2cpp_object_new(klass);

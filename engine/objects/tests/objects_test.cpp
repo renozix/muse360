@@ -197,6 +197,16 @@ void test_reentry()
 	muse_tick(MUSE_TICK_UPDATE);
 	expect("y entonces arranca", "n:Start z:Update n:Update");
 	clear_events();
+	// OnDisable puede ser el primero en pedir desde C# el GameObject que se destruye.
+	MuseGameObject* fresh = object("sin pedir");
+	add_named(fresh, two, 'f');
+	target = fresh->id;
+	static bool given, seen_active;
+	given = false; seen_active = true;
+	on_event = [](char who, int m) { if (who == 'f' && m == MUSE_MSG_OnDisable) { MuseGameObject* g = (MuseGameObject*)muse_object_find(target); given = muse_managed(g) != NULL; seen_active = g->active_in_hierarchy; on_event = NULL; } };
+	muse_object_destroy_now(fresh, false);
+	CHECK(given && !seen_active && muse_object_find(target) == NULL);
+	clear_events();
 	// Apagarse en Awake: ni OnEnable ni Start, y el siguiente despierta igual.
 	MuseGameObject* p = object("p");
 	muse_game_object_set_active(p, false);

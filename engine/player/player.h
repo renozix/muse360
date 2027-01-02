@@ -30,6 +30,11 @@ void player_loop_after(int phase);
 void input_update();
 void input_event_frame();                                // aviso al sistema de entrada nuevo, si algún guion lo usa
 void input_cursor(MuseId texture, const MuseVector2* hot);   // imagen del puntero; 0 pone una flecha
+// Teclado de la consola (keyboard.cpp). writing: un campo de texto escucha; pressed_by: mando que acaba de pulsar A, o -1;
+// held: un bit por cada mando con A apretado. false si en realidad no escucha ninguno.
+struct KeyboardEvent { int32_t type, key; uint16_t character; const char* command; };
+bool keyboard_update(bool writing, int pressed_by, uint32_t held);
+const KeyboardEvent* keyboard_next();                    // siguiente suceso para Event.PopEvent; NULL si no queda ninguno
 bool input_focus();                                      // false mientras la consola tiene abierta su propia interfaz
 void hash_spooky(const void* data, uint32_t size, uint64_t* first, uint64_t* second);        // SpookyHash V2; los dos traen la semilla
 void log_report();                                       // cuentas de Debug.Log por tipo
