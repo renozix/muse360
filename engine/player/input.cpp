@@ -1,5 +1,6 @@
 // Entrada: el mando de la consola visto como lo ve Unity en Windows, los ejes con nombre de los datos, Event y el puente del
-// sistema de entrada nuevo. No hay teclado ni pantalla táctil, y nada los finge. El ratón es un puntero que mueve el mando.
+// sistema de entrada nuevo. No hay pantalla táctil, y nada la finge. El teclado es el de
+// la consola (keyboard.cpp) y solo sirve a los campos de texto. El ratón es un puntero que mueve el mando.
 #include "player.h"
 #include "muse_object.h"
 #include "muse_render.h"
@@ -405,6 +406,10 @@ static bool scripted;
 static uint16_t scripted_buttons;
 void muse_input_script(uint16_t buttons) { scripted = true; scripted_buttons = buttons; }
 
+// Input.imeCompositionMode: un campo de texto pone ON al activarse y AUTO al cerrarse.
+enum { IME_AUTO, IME_ON, IME_OFF };
+static int32_t ime_mode = IME_AUTO;
+
 bool input_focus() { return focus; }
 void input_cursor(MuseId texture, const MuseVector2* hot) { pointer.texture = texture; pointer.hot = *hot; }
 
@@ -454,6 +459,16 @@ void input_update()
 			holds[i].buttons |= now[i].pressed & ~(INPUT_GAMEPAD_LEFT_THUMB | INPUT_GAMEPAD_RIGHT_THUMB);
 			withhold(now[i], holds[i], false);
 		}
+	int writer = -1;
+	uint32_t writing_pads = 0;
+	for (int i = 0; i < PADS; i++)
+	{
+		if (slot_of[i] < 0) continue;
+		if (now[i].pressed & INPUT_GAMEPAD_A) writer = i;
+		if (now[i].state.buttons & INPUT_GAMEPAD_A) writing_pads |= 1u << i;
+	}
+	if (ime_mode == IME_ON && !keyboard_update(true, writer, writing_pads)) ime_mode = IME_AUTO;
+	else if (ime_mode != IME_ON) keyboard_update(false, writer, writing_pads);
 	pointer_update(now, time, muse_clock.unscaled_delta);
 	// Con el puntero también se puede pasar la bienvenida: la primera pulsación abre la pregunta en vez de llegar al juego.
 	static bool swallowed;
@@ -533,7 +548,6 @@ int32_t muse_Input_get_deviceOrientation() { return 0; }        // Unknown
 Il2CppString* muse_Input_get_inputString() { return muse_string_new(""); }
 Il2CppString* muse_Input_get_compositionString() { return muse_string_new(""); }
 static bool simulate_mouse = true, multi_touch = true;
-static int32_t ime_mode;
 static MuseVector2 ime_cursor;
 bool muse_Input_get_simulateMouseWithTouches() { return simulate_mouse; }
 void muse_Input_set_simulateMouseWithTouches(bool value) { simulate_mouse = value; }
@@ -548,8 +562,8 @@ void muse_Input_set_compositionCursorPos_Injected(MuseVector2* value) { ime_curs
 namespace
 {
 enum { EVENT_IGNORE = 11, EVENT_USED = 12 };
-struct NativeEvent { int32_t type, raw_type, display, button, clicks, pointer, modifiers, key; MuseVector2 position, delta; uint16_t character; };
-NativeEvent current_event = { EVENT_IGNORE, EVENT_IGNORE, 0, 0, 0, 0, 0, 0, { 0, 0 }, { 0, 0 }, 0 };
+struct NativeEvent { int32_t type, raw_type, display, button, clicks, pointer, modifiers, key; MuseVector2 position, delta; uint16_t character; const char* command; };
+NativeEvent current_event = { EVENT_IGNORE, EVENT_IGNORE, 0, 0, 0, 0, 0, 0, { 0, 0 }, { 0, 0 }, 0, "" };
 NativeEvent* event_of(Il2CppObject* self)
 {
 	NativeEvent* e = self ? (NativeEvent*)muse_get<muse_fields::Event_m_Ptr>(self) : NULL;
@@ -562,6 +576,7 @@ intptr_t muse_Event_Internal_Create(int32_t displayIndex)
 	NativeEvent* e = (NativeEvent*)muse_alloc(sizeof(NativeEvent), MUSE_MEM_MISC);
 	e->type = e->raw_type = EVENT_IGNORE;
 	e->display = displayIndex;
+	e->command = "";
 	return (intptr_t)e;
 }
 intptr_t muse_Event_Internal_Copy(intptr_t otherPtr)
@@ -572,7 +587,20 @@ intptr_t muse_Event_Internal_Copy(intptr_t otherPtr)
 }
 void muse_Event_Internal_Destroy(intptr_t ptr) { if (ptr) muse_defer(muse_free, (void*)ptr); }
 void muse_Event_Internal_SetNativeEvent(intptr_t ptr) { if (ptr) current_event = *(const NativeEvent*)ptr; }
-bool muse_Event_PopEvent(Il2CppObject*) { return false; }       // la cola es de teclado y ratón
+bool muse_Event_PopEvent(Il2CppObject* self)
+{
+	const KeyboardEvent* k = keyboard_next();
+	if (k == NULL) return false;
+	NativeEvent* e = event_of(self);
+	const int32_t display = e->display;
+	memset(e, 0, sizeof(*e));
+	e->type = e->raw_type = k->type;
+	e->display = display;
+	e->key = k->key;
+	e->character = k->character;
+	e->command = k->command;
+	return true;
+}
 void muse_Event_Internal_Use(Il2CppObject* self) { event_of(self)->type = EVENT_USED; }
 int32_t muse_Event_get_type(Il2CppObject* self) { return event_of(self)->type; }
 int32_t muse_Event_get_rawType(Il2CppObject* self) { return event_of(self)->raw_type; }
@@ -588,7 +616,7 @@ int32_t muse_Event_get_keyCode(Il2CppObject* self) { return event_of(self)->key;
 void muse_Event_set_keyCode(Il2CppObject* self, int32_t value) { event_of(self)->key = value; }
 Il2CppChar muse_Event_get_character(Il2CppObject* self) { return event_of(self)->character; }
 void muse_Event_set_character(Il2CppObject* self, Il2CppChar value) { event_of(self)->character = value; }
-Il2CppString* muse_Event_get_commandName(Il2CppObject* self) { event_of(self); return muse_string_new(""); }
+Il2CppString* muse_Event_get_commandName(Il2CppObject* self) { return muse_string_new(event_of(self)->command); }
 void muse_Event_get_mousePosition_Injected(Il2CppObject* self, MuseVector2* ret) { *ret = event_of(self)->position; }
 void muse_Event_get_delta_Injected(Il2CppObject* self, MuseVector2* ret) { *ret = event_of(self)->delta; }
 

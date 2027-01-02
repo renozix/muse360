@@ -68,6 +68,10 @@ El motor no puede nombrar clases de un juego. Si hace falta una excepción para 
 
 El dibujo no recibe avisos cuando algo se mueve: compara `MuseTransform::version` una vez por fotograma.
 
+## Texto
+
+Cuando un campo de texto de Unity escucha, A abre el teclado de la consola (`player/keyboard.cpp`). Lo escrito llega por `Event.PopEvent` como pulsaciones, así que el campo aplica sus reglas y avisa al juego igual que en Windows. Cancelar equivale a Escape. Un campo con más de 256 letras no lo abre.
+
 ## Errores
 
 - Toda llamada del motor a C# va dentro de `muse_guard`. Una excepción que escapa se anota y el fotograma sigue con el siguiente guion.
